@@ -133,12 +133,11 @@ decline   # Decline help
 - If attacker wins, helper receives agreed reward
 
 ### Modifiers
-Players may play modifiers on Monsters during combat.
+Players may play a card that changes the Monster during combat (e.g. Grease Trap: Monster gets -2). The value comes from the card.
 
 **Usage:**
 ```
-mod +3    # Make monster stronger
-mod -2    # Make monster weaker
+mod <card>    # same as: play <card>
 ```
 
 **Limit:** Maximum 1 modifier per Monster (MVP rule)

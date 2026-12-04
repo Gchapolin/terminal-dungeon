@@ -11,9 +11,11 @@ import type {
   ItemCard,
   FightState,
   DoorCard,
-  TreasureCard,
   LobbyManifest,
   CardTier,
+  CurseCard,
+  EventCard,
+  LevelUpCard,
 } from "../shared/types.js";
 import {
   DEFAULT_MAX_LEVEL,
@@ -125,10 +127,14 @@ export class Game {
     if (!player) {
       return {
         success: false,
-        error: "Player not found.",
+        error: "Jogador não encontrado.",
         events: [],
         stateChanged: false,
       };
+    }
+
+    if (this.state.phase === "LOBBY") {
+      return this.fail("O jogo acabou.");
     }
 
     // Route to appropriate handler
@@ -166,7 +172,7 @@ export class Game {
       default:
         return {
           success: false,
-          error: "Unknown action.",
+          error: "Ação desconhecida.",
           events: [],
           stateChanged: false,
         };
@@ -177,7 +183,7 @@ export class Game {
     if (this.state.phase !== "OPEN_DOOR") {
       return {
         success: false,
-        error: `Invalid in this phase. Options: ${this.getValidCommands().join(" | ")}`,
+        error: `Inválido nesta fase. Opções: ${this.getValidCommands().join(" | ")}`,
         events: [],
         stateChanged: false,
       };
@@ -186,21 +192,17 @@ export class Game {
     if (action.playerId !== this.state.activePlayer) {
       return {
         success: false,
-        error: "Not your turn.",
+        error: "Não é a sua vez.",
         events: [],
         stateChanged: false,
       };
     }
 
     const player = this.state.players[action.playerId];
-    const card = drawCardWithTier(
-      this.state.doorsDeck,
-      player.level,
-      this.doorsDeck.cardsByTier
-    );
+    const card = this.draw("doors", player.level);
 
     if (!card) {
-      events.push("@you tried to open a door, but the deck is empty!");
+      events.push("@you tentou abrir uma Porta, mas o baralho está vazio!");
       this.state.phase = "LOOT";
       this.state.rev++;
       return { success: true, events, stateChanged: true };
@@ -211,59 +213,15 @@ export class Game {
     if (doorCard.type === "monster") {
       const monster = doorCard as MonsterCard;
       events.push(
-        `@you opened a Door and found ${monster.name} Lvl ${monster.level} (${monster.treasures} treasures).`
+        `@you abriu uma Porta e encontrou ${monster.name} Nív ${monster.level} (${monster.treasures} tesouro(s)).`
       );
-
-      this.state.fight = {
-        monster,
-        attacker: action.playerId,
-        modifiers: 0,
-        modifierCount: 0,
-        playerPower: calculatePower(player),
-        monsterPower: monster.level,
-      };
-      this.state.phase = "FIGHT";
-      this.state.foughtThisTurn = true;
-    } else if (doorCard.type === "curse") {
-      events.push(`@you opened a Door: ${doorCard.name} - ${doorCard.effect}`);
-      events.push(`Curse applied!`);
-      this.state.doorsDiscard.push(doorCard);
-      this.state.phase = "OPTIONAL_TROUBLE";
+      this.startFight(player, monster, events);
     } else {
-      // event
-      events.push(`@you opened a Door: ${doorCard.name} - ${doorCard.effect}`);
-
-      // Apply event effects automatically
-      if (doorCard.name === "Friendly Cleric" || doorCard.effect.includes("+1 Level")) {
-        // Check if player can still level up this turn
-        if (!player.levelUpsThisTurn || player.levelUpsThisTurn < 1) {
-          if (player.level < this.manifest.maxLevel) {
-            player.level++;
-            player.levelUpsThisTurn = (player.levelUpsThisTurn || 0) + 1;
-            events.push(`@you gained +1 level! Now Level ${player.level}.`);
-          } else {
-            events.push(`@you are already at max level!`);
-          }
-        } else {
-          events.push(`Maximum level-ups per turn already used.`);
-        }
-      } else if (doorCard.name === "Wandering Merchant" || doorCard.effect.includes("Draw 1 Treasure")) {
-        // Draw a treasure card
-        const treasure = drawCardWithTier(
-          this.state.treasuresDeck,
-          player.level,
-          this.treasuresDeck.cardsByTier
-        );
-        if (treasure) {
-          player.hand.push(treasure);
-          events.push(`@you drew a Treasure card!`);
-        } else {
-          events.push(`Treasure deck is empty!`);
-        }
-      }
-
+      // curse or event: resolve immediately
+      events.push(`@you abriu uma Porta: ${doorCard.name} - ${doorCard.effect}`);
       this.state.doorsDiscard.push(doorCard);
       this.state.phase = "OPTIONAL_TROUBLE";
+      this.applyDoorEffect(player, doorCard, events);
     }
 
     this.state.rev++;
@@ -274,7 +232,7 @@ export class Game {
     if (this.state.phase !== "OPTIONAL_TROUBLE") {
       return {
         success: false,
-        error: `Can only provoke trouble during OPTIONAL_TROUBLE phase.`,
+        error: `Só é possível procurar encrenca na fase OPTIONAL_TROUBLE.`,
         events: [],
         stateChanged: false,
       };
@@ -283,7 +241,7 @@ export class Game {
     if (action.playerId !== this.state.activePlayer) {
       return {
         success: false,
-        error: "Not your turn.",
+        error: "Não é a sua vez.",
         events: [],
         stateChanged: false,
       };
@@ -292,7 +250,7 @@ export class Game {
     if (this.state.foughtThisTurn) {
       return {
         success: false,
-        error: "Already fought this turn.",
+        error: "Você já combateu neste turno.",
         events: [],
         stateChanged: false,
       };
@@ -304,7 +262,7 @@ export class Game {
     if (!card) {
       return {
         success: false,
-        error: `Card ${action.cardId} not in your hand.`,
+        error: `A carta ${action.cardId} não está na sua mão.`,
         events: [],
         stateChanged: false,
       };
@@ -313,7 +271,7 @@ export class Game {
     if (card.type !== "monster") {
       return {
         success: false,
-        error: "Can only provoke with a monster card.",
+        error: "Só é possível procurar encrenca com uma carta de Monstro.",
         events: [],
         stateChanged: false,
       };
@@ -323,19 +281,9 @@ export class Game {
     player.hand = player.hand.filter((c) => c.id !== action.cardId);
 
     events.push(
-      `@you provoked trouble with ${monster.name} Lvl ${monster.level}!`
+      `@you procurou encrenca com ${monster.name} Nív ${monster.level}!`
     );
-
-    this.state.fight = {
-      monster,
-      attacker: action.playerId,
-      modifiers: 0,
-      modifierCount: 0,
-      playerPower: calculatePower(player),
-      monsterPower: monster.level,
-    };
-    this.state.phase = "FIGHT";
-    this.state.foughtThisTurn = true;
+    this.startFight(player, monster, events);
     this.state.rev++;
 
     return { success: true, events, stateChanged: true };
@@ -345,7 +293,7 @@ export class Game {
     if (this.state.phase !== "FIGHT") {
       return {
         success: false,
-        error: "No fight in progress.",
+        error: "Nenhum combate em andamento.",
         events: [],
         stateChanged: false,
       };
@@ -354,7 +302,7 @@ export class Game {
     if (!this.state.fight) {
       return {
         success: false,
-        error: "No fight state.",
+        error: "Não há estado de combate.",
         events: [],
         stateChanged: false,
       };
@@ -362,52 +310,26 @@ export class Game {
 
     const fight = this.state.fight;
     const player = this.state.players[fight.attacker];
-    
-    let totalPlayerPower = fight.playerPower;
-    if (fight.helper && fight.helperPower) {
-      totalPlayerPower += fight.helperPower;
+
+    if (action.playerId !== fight.attacker) {
+      return this.fail("Só o atacante pode resolver o combate.");
     }
 
+    // helperPower is only set once the attacker accepts the help
+    const totalPlayerPower = fight.playerPower + (fight.helperPower ?? 0);
     const totalMonsterPower = fight.monsterPower + fight.modifiers;
 
     if (totalPlayerPower >= totalMonsterPower) {
-      // Victory!
-      events.push(
-        `Victory! @${player.name} defeated ${fight.monster.name}. ${fight.monster.reward}`
-      );
-
-      // Apply rewards
-      player.level += 1;
-      const treasures = drawCards(
-        this.state.treasuresDeck,
-        fight.monster.treasures,
-        player.level,
-        this.treasuresDeck.cardsByTier
-      );
-      player.hand.push(...treasures);
-
-      events.push(
-        `@${player.name} gained +1 level and drew ${fight.monster.treasures} treasures.`
-      );
-
-      // Helper reward (if negotiated)
-      if (fight.helper && fight.helperOffer) {
-        const helper = this.state.players[fight.helper];
-        events.push(`@${helper.name} receives their agreed reward: ${fight.helperOffer}`);
-      }
-
-      this.state.doorsDiscard.push(fight.monster);
-      this.state.fight = undefined;
-      this.state.phase = "END_TURN";
+      this.winFight(events);
     } else {
       // Defeat!
       events.push(
-        `@${player.name} lost the fight against ${fight.monster.name}!`
+        `@${player.name} perdeu o combate contra ${fight.monster.name}!`
       );
-      events.push(`You can attempt to flee (5-6 on d6) or accept the penalty.`);
+      events.push(`Dá para tentar fugir (5 ou 6 no d6) ou aceitar a penalidade.`);
       return {
         success: false,
-        error: "Lost the fight. Use 'flee' to attempt escape.",
+        error: "Combate perdido. Use 'flee' para tentar fugir.",
         events,
         stateChanged: true,
       };
@@ -421,7 +343,7 @@ export class Game {
     if (this.state.phase !== "FIGHT") {
       return {
         success: false,
-        error: "No fight in progress.",
+        error: "Nenhum combate em andamento.",
         events: [],
         stateChanged: false,
       };
@@ -430,32 +352,30 @@ export class Game {
     if (!this.state.fight) {
       return {
         success: false,
-        error: "No fight state.",
+        error: "Não há estado de combate.",
         events: [],
         stateChanged: false,
       };
     }
 
+    if (action.playerId !== this.state.fight.attacker) {
+      return this.fail("Só o atacante pode fugir.");
+    }
+
     const roll = Math.floor(Math.random() * 6) + 1;
-    events.push(`@you rolled a ${roll}.`);
+    events.push(`@you tirou ${roll} no dado.`);
 
     if (roll >= 5) {
-      events.push("You escaped!");
-      this.state.doorsDiscard.push(this.state.fight.monster);
-      this.state.fight = undefined;
-      this.state.phase = "END_TURN";
+      events.push("Fuga bem-sucedida!");
     } else {
-      events.push("Failed to escape!");
+      events.push("A fuga falhou!");
       if (this.state.fight.monster.penalty) {
-        events.push(`Penalty: ${this.state.fight.monster.penalty}`);
+        events.push(`Penalidade: ${this.state.fight.monster.penalty}`);
       }
       // Apply death (simplified)
-      const player = this.state.players[action.playerId];
-      this.applyDeath(player, events);
-      this.state.doorsDiscard.push(this.state.fight.monster);
-      this.state.fight = undefined;
-      this.state.phase = "END_TURN";
+      this.applyDeath(this.state.players[this.state.fight.attacker], events);
     }
+    this.leaveFight();
 
     this.state.rev++;
     return { success: true, events, stateChanged: true };
@@ -465,7 +385,7 @@ export class Game {
     if (this.state.phase !== "FIGHT") {
       return {
         success: false,
-        error: "No fight in progress.",
+        error: "Nenhum combate em andamento.",
         events: [],
         stateChanged: false,
       };
@@ -474,7 +394,7 @@ export class Game {
     if (!this.state.fight) {
       return {
         success: false,
-        error: "No fight state.",
+        error: "Não há estado de combate.",
         events: [],
         stateChanged: false,
       };
@@ -483,7 +403,7 @@ export class Game {
     if (action.playerId === this.state.fight.attacker) {
       return {
         success: false,
-        error: "Cannot help yourself.",
+        error: "Você não pode ajudar a si mesmo.",
         events: [],
         stateChanged: false,
       };
@@ -492,22 +412,22 @@ export class Game {
     if (this.state.fight.helper) {
       return {
         success: false,
-        error: "Someone is already helping.",
+        error: "Alguém já está ajudando.",
         events: [],
         stateChanged: false,
       };
     }
 
     const helper = this.state.players[action.playerId];
+    // Power only counts after 'accept'
     this.state.fight.helper = action.playerId;
-    this.state.fight.helperOffer = action.offer || "help";
-    this.state.fight.helperPower = calculatePower(helper);
+    this.state.fight.helperOffer = action.offer || "ajuda";
 
     events.push(
-      `@${helper.name} offers to help with: ${this.state.fight.helperOffer}`
+      `@${helper.name} se oferece para ajudar. Proposta: ${this.state.fight.helperOffer}`
     );
     events.push(
-      `@${this.state.players[this.state.fight.attacker].name} must 'accept' or 'decline'.`
+      `@${this.state.players[this.state.fight.attacker].name} deve usar 'accept' ou 'decline'.`
     );
 
     this.state.rev++;
@@ -518,7 +438,7 @@ export class Game {
     if (!this.state.fight || !this.state.fight.helper) {
       return {
         success: false,
-        error: "No help offer to accept.",
+        error: "Não há oferta de ajuda para aceitar.",
         events: [],
         stateChanged: false,
       };
@@ -527,14 +447,15 @@ export class Game {
     if (action.playerId !== this.state.fight.attacker) {
       return {
         success: false,
-        error: "Only the attacker can accept help.",
+        error: "Só o atacante pode aceitar ajuda.",
         events: [],
         stateChanged: false,
       };
     }
 
     const helper = this.state.players[this.state.fight.helper];
-    events.push(`@you accepted help from @${helper.name}!`);
+    this.state.fight.helperPower = calculatePower(helper);
+    events.push(`@you aceitou a ajuda de @${helper.name}!`);
 
     this.state.rev++;
     return { success: true, events, stateChanged: true };
@@ -544,7 +465,7 @@ export class Game {
     if (!this.state.fight || !this.state.fight.helper) {
       return {
         success: false,
-        error: "No help offer to decline.",
+        error: "Não há oferta de ajuda para recusar.",
         events: [],
         stateChanged: false,
       };
@@ -553,14 +474,14 @@ export class Game {
     if (action.playerId !== this.state.fight.attacker) {
       return {
         success: false,
-        error: "Only the attacker can decline help.",
+        error: "Só o atacante pode recusar ajuda.",
         events: [],
         stateChanged: false,
       };
     }
 
     const helper = this.state.players[this.state.fight.helper];
-    events.push(`@you declined help from @${helper.name}.`);
+    events.push(`@you recusou a ajuda de @${helper.name}.`);
 
     this.state.fight.helper = undefined;
     this.state.fight.helperOffer = undefined;
@@ -570,43 +491,13 @@ export class Game {
     return { success: true, events, stateChanged: true };
   }
 
+  // A modifier is a card played on the monster; the value always comes from the card.
   private handleMod(action: GameAction, events: string[]): GameResult {
-    if (this.state.phase !== "FIGHT") {
-      return {
-        success: false,
-        error: "No fight in progress.",
-        events: [],
-        stateChanged: false,
-      };
+    const card = this.state.players[action.playerId].hand.find((c) => c.id === action.cardId);
+    if (!card || card.type !== "inst" || !card.monster) {
+      return this.fail("Modificadores precisam de uma carta que altere o Monstro: mod <carta>.");
     }
-
-    if (!this.state.fight) {
-      return {
-        success: false,
-        error: "No fight state.",
-        events: [],
-        stateChanged: false,
-      };
-    }
-
-    if (this.state.fight.modifierCount >= 1) {
-      return {
-        success: false,
-        error: "Modifier limit reached (max 1 per Monster).",
-        events: [],
-        stateChanged: false,
-      };
-    }
-
-    const value = action.value || 0;
-    this.state.fight.modifiers += value;
-    this.state.fight.modifierCount++;
-
-    const player = this.state.players[action.playerId];
-    events.push(`@${player.name} played ${value > 0 ? "+" : ""}${value} on the Monster.`);
-
-    this.state.rev++;
-    return { success: true, events, stateChanged: true };
+    return this.handlePlay(action, events);
   }
 
   private handlePlay(action: GameAction, events: string[]): GameResult {
@@ -614,48 +505,48 @@ export class Game {
     const card = player.hand.find((c) => c.id === action.cardId);
 
     if (!card) {
-      return {
-        success: false,
-        error: `Card ${action.cardId} not in your hand.`,
-        events: [],
-        stateChanged: false,
-      };
+      return this.fail(`A carta ${action.cardId} não está na sua mão.`);
+    }
+    if (card.type !== "inst") {
+      return this.fail("Use 'equip' para itens ou 'levelup' para cartas de nível.");
+    }
+    const fight = this.state.fight;
+    if (this.state.phase !== "FIGHT" || !fight) {
+      return this.fail("Cartas instantâneas só podem ser jogadas durante um combate.");
+    }
+    if (!card.bonus && !card.monster && !card.escape && !card.winUpTo) {
+      return this.fail(`${card.name} não tem efeito em combate.`);
+    }
+    if ((card.escape || card.winUpTo) && action.playerId !== fight.attacker) {
+      return this.fail("Só o atacante pode jogar esta carta.");
+    }
+    if (card.winUpTo && fight.monster.level > card.winUpTo) {
+      return this.fail(`${card.name} só funciona contra Monstros de Nível ${card.winUpTo} ou menor.`);
+    }
+    if (card.monster && fight.modifierCount >= 1) {
+      return this.fail("Limite de modificadores atingido (máx. 1 por Monstro).");
     }
 
-    if (card.type === "inst") {
-      // Instant card (e.g., potion in fight)
-      if (this.state.phase === "FIGHT" && this.state.fight) {
-        events.push(`@you played ${card.name}: ${card.effect}`);
+    player.hand = player.hand.filter((c) => c.id !== card.id);
+    this.state.treasuresDiscard.push(card);
+    events.push(`@you jogou ${card.name}: ${card.effect}`);
 
-        // Parse and apply bonus from card effect (e.g., "+2 to your side")
-        const bonusMatch = card.effect.match(/\+(\d+)/);
-        if (bonusMatch) {
-          const bonus = parseInt(bonusMatch[1]);
-          this.state.fight.modifiers += bonus;
-          this.state.fight.playerPower = calculatePower(player) + this.state.fight.modifiers;
-          events.push(`@you gained +${bonus} combat power!`);
-        }
-
-        player.hand = player.hand.filter((c) => c.id !== action.cardId);
-        this.state.treasuresDiscard.push(card);
-        this.state.rev++;
-        return { success: true, events, stateChanged: true };
-      } else {
-        return {
-          success: false,
-          error: "Can only play instant cards during a fight.",
-          events: [],
-          stateChanged: false,
-        };
-      }
+    if (card.bonus) {
+      fight.playerPower += card.bonus; // always the fighting side
+    }
+    if (card.monster) {
+      fight.modifiers += card.monster;
+      fight.modifierCount++;
+    }
+    if (card.escape) {
+      events.push("Escapou do combate!");
+      this.leaveFight();
+    } else if (card.winUpTo) {
+      this.winFight(events);
     }
 
-    return {
-      success: false,
-      error: "Use 'equip' for items or 'levelup' for level cards.",
-      events: [],
-      stateChanged: false,
-    };
+    this.state.rev++;
+    return { success: true, events, stateChanged: true };
   }
 
   private handleEquip(action: GameAction, events: string[]): GameResult {
@@ -665,7 +556,7 @@ export class Game {
     if (!card) {
       return {
         success: false,
-        error: `Card ${action.cardId} not in your hand.`,
+        error: `A carta ${action.cardId} não está na sua mão.`,
         events: [],
         stateChanged: false,
       };
@@ -674,7 +565,7 @@ export class Game {
     if (card.type !== "item") {
       return {
         success: false,
-        error: "Can only equip item cards.",
+        error: "Só é possível equipar cartas de Item.",
         events: [],
         stateChanged: false,
       };
@@ -684,7 +575,7 @@ export class Game {
     player.hand = player.hand.filter((c) => c.id !== action.cardId);
     player.equipped.push(item);
 
-    events.push(`@you equipped ${item.name} (+${item.bonus}).`);
+    events.push(`@you equipou ${item.name} (+${item.bonus}).`);
 
     this.state.rev++;
     return { success: true, events, stateChanged: true };
@@ -697,7 +588,7 @@ export class Game {
     if (!item) {
       return {
         success: false,
-        error: `Item ${action.cardId} not equipped.`,
+        error: `O item ${action.cardId} não está equipado.`,
         events: [],
         stateChanged: false,
       };
@@ -706,7 +597,7 @@ export class Game {
     player.equipped = player.equipped.filter((c) => c.id !== action.cardId);
     player.hand.push(item);
 
-    events.push(`@you unequipped ${item.name}.`);
+    events.push(`@you desequipou ${item.name}.`);
 
     this.state.rev++;
     return { success: true, events, stateChanged: true };
@@ -718,30 +609,29 @@ export class Game {
     if (player.levelUpsThisTurn >= 1) {
       return {
         success: false,
-        error: "Already used 1 'Go Up a Level' this turn.",
+        error: "Você já usou 1 carta de subir de nível neste turno.",
         events: [],
         stateChanged: false,
       };
     }
 
-    const card = player.hand.find((c) => c.type === "levelup");
+    const card = player.hand.find((c) => c.type === "levelup") as LevelUpCard | undefined;
 
     if (!card) {
       return {
         success: false,
-        error: "No 'Go Up a Level' card in hand.",
+        error: "Nenhuma carta de subir de nível na mão.",
         events: [],
         stateChanged: false,
       };
     }
 
     player.hand = player.hand.filter((c) => c.id !== card.id);
-    player.level++;
     player.levelUpsThisTurn++;
-
-    events.push(`@you used ${card.name}. Level is now ${player.level}.`);
-
     this.state.treasuresDiscard.push(card);
+
+    events.push(`@you usou ${card.name}.`);
+    this.changeLevel(player, card.levels ?? 1, events);
     this.state.rev++;
 
     return { success: true, events, stateChanged: true };
@@ -754,21 +644,16 @@ export class Game {
     if (!card) {
       return {
         success: false,
-        error: `Card ${action.cardId} not in your hand.`,
+        error: `A carta ${action.cardId} não está na sua mão.`,
         events: [],
         stateChanged: false,
       };
     }
 
     player.hand = player.hand.filter((c) => c.id !== action.cardId);
+    this.discard(card);
 
-    if ("level" in card) {
-      this.state.doorsDiscard.push(card as DoorCard);
-    } else {
-      this.state.treasuresDiscard.push(card as TreasureCard);
-    }
-
-    events.push(`@you discarded ${card.name}.`);
+    events.push(`@you descartou ${card.name}.`);
 
     this.state.rev++;
     return { success: true, events, stateChanged: true };
@@ -778,7 +663,7 @@ export class Game {
     if (this.state.phase !== "OPTIONAL_TROUBLE" && this.state.phase !== "LOOT") {
       return {
         success: false,
-        error: "Cannot loot in this phase.",
+        error: "Não é possível saquear nesta fase.",
         events: [],
         stateChanged: false,
       };
@@ -787,7 +672,7 @@ export class Game {
     if (action.playerId !== this.state.activePlayer) {
       return {
         success: false,
-        error: "Not your turn.",
+        error: "Não é a sua vez.",
         events: [],
         stateChanged: false,
       };
@@ -796,24 +681,20 @@ export class Game {
     if (this.state.foughtThisTurn) {
       return {
         success: false,
-        error: "Already fought this turn; cannot loot.",
+        error: "Você já combateu neste turno; não é possível saquear.",
         events: [],
         stateChanged: false,
       };
     }
 
     const player = this.state.players[action.playerId];
-    const card = drawCardWithTier(
-      this.state.doorsDeck,
-      player.level,
-      this.doorsDeck.cardsByTier
-    );
+    const card = this.draw("doors", player.level);
 
     if (card) {
       player.hand.push(card);
-      events.push(`@you looted the room and drew a face-down Door card.`);
+      events.push(`@you saqueou a sala e comprou uma carta de Porta virada para baixo.`);
     } else {
-      events.push(`@you tried to loot, but the deck is empty!`);
+      events.push(`@you tentou saquear, mas o baralho está vazio!`);
     }
 
     this.state.phase = "END_TURN";
@@ -826,29 +707,24 @@ export class Game {
     if (action.playerId !== this.state.activePlayer) {
       return {
         success: false,
-        error: "Not your turn.",
+        error: "Não é a sua vez.",
         events: [],
         stateChanged: false,
       };
     }
 
-    const player = this.state.players[action.playerId];
-
-    // Check for victory
-    if (player.level >= this.state.maxLevel) {
-      events.push(
-        `🎉 @${player.name} reached Level ${this.state.maxLevel} and WINS THE GAME! 🎉`
-      );
-      this.state.phase = "LOBBY";
-      this.state.rev++;
-      return { success: true, events, stateChanged: true };
+    // The door must be opened and any fight resolved first
+    if (!["OPTIONAL_TROUBLE", "LOOT", "END_TURN"].includes(this.state.phase)) {
+      return this.fail(`Inválido nesta fase. Opções: ${this.getValidCommands().join(" | ")}`);
     }
+
+    const player = this.state.players[action.playerId];
 
     // Enforce hand limit
     const excess = player.hand.length - DEFAULT_HAND_LIMIT;
     if (excess > 0) {
       events.push(
-        `@you have ${player.hand.length} cards (limit ${DEFAULT_HAND_LIMIT}). Discard ${excess} to the lowest-level player.`
+        `@you tem ${player.hand.length} cartas (limite ${DEFAULT_HAND_LIMIT}). Precisa doar ${excess} ao jogador de menor nível.`
       );
 
       // Find lowest level player (not self)
@@ -857,13 +733,11 @@ export class Game {
         const discarded = player.hand.splice(0, excess);
         lowestPlayer.hand.push(...discarded);
         events.push(
-          `@you donated ${excess} cards to @${lowestPlayer.name}.`
+          `@you doou ${excess} carta(s) para @${lowestPlayer.name}.`
         );
       } else {
         // Fallback: just discard
-        const discarded = player.hand.splice(0, excess);
-        this.state.doorsDiscard.push(...discarded.filter((c) => "level" in c) as DoorCard[]);
-        this.state.treasuresDiscard.push(...discarded.filter((c) => !("level" in c)) as TreasureCard[]);
+        player.hand.splice(0, excess).forEach((c) => this.discard(c));
       }
     }
 
@@ -878,11 +752,129 @@ export class Game {
     this.state.foughtThisTurn = false;
 
     events.push(
-      `Turn ends. @${this.state.players[this.state.activePlayer].name}'s turn!`
+      `Fim do turno. Vez de @${this.state.players[this.state.activePlayer].name}!`
     );
 
     this.state.rev++;
     return { success: true, events, stateChanged: true };
+  }
+
+  private fail(error: string): GameResult {
+    return { success: false, error, events: [], stateChanged: false };
+  }
+
+  // Draws one card; an empty pile is refilled by shuffling its discard back in.
+  private draw(kind: "doors" | "treasures", level: number): Card | null {
+    const doors = kind === "doors";
+    const deck = doors ? this.state.doorsDeck : this.state.treasuresDeck;
+    const discard = doors ? this.state.doorsDiscard : this.state.treasuresDiscard;
+    if (deck.length === 0 && discard.length > 0) {
+      deck.push(...discard.splice(0));
+      shuffle(deck);
+    }
+    const byTier = doors ? this.doorsDeck.cardsByTier : this.treasuresDeck.cardsByTier;
+    return drawCardWithTier(deck, level, byTier);
+  }
+
+  private drawMany(kind: "doors" | "treasures", count: number, level: number): Card[] {
+    const cards: Card[] = [];
+    for (let i = 0; i < count; i++) {
+      const card = this.draw(kind, level);
+      if (card) cards.push(card);
+    }
+    return cards;
+  }
+
+  private discard(card: Card): void {
+    if (card.type === "monster" || card.type === "curse" || card.type === "event") {
+      this.state.doorsDiscard.push(card);
+    } else {
+      this.state.treasuresDiscard.push(card);
+    }
+  }
+
+  // Keeps the level within [1, maxLevel]; reaching maxLevel wins the game at once.
+  private changeLevel(player: Player, delta: number, events: string[]): void {
+    const before = player.level;
+    player.level = Math.min(this.state.maxLevel, Math.max(1, before + delta));
+    events.push(`@${player.name} agora está no Nível ${player.level} (${player.level >= before ? "+" : ""}${player.level - before}).`);
+
+    if (player.level >= this.state.maxLevel) {
+      events.push(`@${player.name} chegou ao Nível ${this.state.maxLevel} e VENCEU O JOGO!`);
+      this.state.phase = "LOBBY";
+      this.state.fight = undefined;
+    }
+  }
+
+  private startFight(player: Player, monster: MonsterCard, events: string[]): void {
+    const penalty = player.nextCombat ?? 0;
+    if (penalty) {
+      events.push(`@${player.name} combate com ${penalty} de poder por causa de uma maldição.`);
+      player.nextCombat = undefined;
+    }
+    this.state.fight = {
+      monster,
+      attacker: player.id,
+      modifiers: 0,
+      modifierCount: 0,
+      playerPower: calculatePower(player) + penalty,
+      monsterPower: monster.level,
+    };
+    this.state.phase = "FIGHT";
+    this.state.foughtThisTurn = true;
+  }
+
+  private leaveFight(): void {
+    this.state.doorsDiscard.push(this.state.fight!.monster);
+    this.state.fight = undefined;
+    this.state.phase = "END_TURN";
+  }
+
+  private winFight(events: string[]): void {
+    const fight = this.state.fight!;
+    const player = this.state.players[fight.attacker];
+    events.push(`Vitória! @${player.name} derrotou ${fight.monster.name}. ${fight.monster.reward}`);
+
+    if (fight.helper && fight.helperPower !== undefined) {
+      events.push(`@${this.state.players[fight.helper].name} recebe a recompensa combinada: ${fight.helperOffer}`);
+    }
+
+    this.leaveFight();
+    const treasures = this.drawMany("treasures", fight.monster.treasures, player.level);
+    player.hand.push(...treasures);
+    events.push(`@${player.name} comprou ${treasures.length} tesouro(s).`);
+    this.changeLevel(player, 1, events);
+  }
+
+  private applyDoorEffect(player: Player, card: CurseCard | EventCard, events: string[]): void {
+    const hadItems = player.equipped.length > 0;
+
+    if (card.lose === "all" && hadItems) {
+      this.state.treasuresDiscard.push(...player.equipped);
+      player.equipped = [];
+      events.push(`@${player.name} perdeu todos os itens equipados.`);
+    } else if (card.lose === "best" && hadItems) {
+      const best = player.equipped.reduce((a, b) => (b.bonus > a.bonus ? b : a));
+      player.equipped = player.equipped.filter((i) => i !== best);
+      this.state.treasuresDiscard.push(best);
+      events.push(`@${player.name} perdeu ${best.name}.`);
+    }
+
+    // With 'lose', levels are the alternative when there was no item to lose
+    if (card.levels && !(card.lose && hadItems)) {
+      this.changeLevel(player, card.levels, events);
+    }
+
+    if (card.treasures) {
+      const drawn = this.drawMany("treasures", card.treasures, player.level);
+      player.hand.push(...drawn);
+      events.push(`@${player.name} comprou ${drawn.length} carta(s) de Tesouro.`);
+    }
+
+    if (card.combat) {
+      player.nextCombat = (player.nextCombat ?? 0) + card.combat;
+      events.push(`@${player.name} terá ${card.combat} de poder no próximo combate.`);
+    }
   }
 
   private applyDeath(player: Player, events: string[]): void {
@@ -894,7 +886,7 @@ export class Game {
     player.level = Math.max(1, player.level - 1);
 
     events.push(
-      `@${player.name} died! Lost all items and -1 level. Will draw 4+4 cards next turn.`
+      `@${player.name} morreu! Perdeu todos os itens e -1 Nível. Vai comprar 4+4 cartas no próximo turno.`
     );
 
     player.isDead = true;
@@ -922,7 +914,7 @@ export class Game {
 
     switch (this.state.phase) {
       case "OPEN_DOOR":
-        commands.push("open", "end");
+        commands.push("open");
         break;
       case "FIGHT":
         commands.push("fight", "flee", "play", "help", "accept", "decline", "mod");

@@ -46,21 +46,21 @@ class TerminalDungeonClient {
     // Handle Ctrl+C (SIGINT)
     process.on("SIGINT", () => {
       console.log(); // New line after ^C
-      console.log(colorize("\nReceived SIGINT (Ctrl+C)", "yellow"));
+      console.log(colorize("\nSIGINT recebido (Ctrl+C)", "yellow"));
       this.shutdown();
       process.exit(0);
     });
 
     // Handle kill/terminate signals (SIGTERM)
     process.on("SIGTERM", () => {
-      console.log(colorize("\nReceived SIGTERM", "yellow"));
+      console.log(colorize("\nSIGTERM recebido", "yellow"));
       this.shutdown();
       process.exit(0);
     });
 
     // Handle uncaught exceptions
     process.on("uncaughtException", (err) => {
-      console.error("Uncaught exception:", err);
+      console.error("Exceção não tratada:", err);
       this.shutdown();
       process.exit(1);
     });
@@ -68,15 +68,15 @@ class TerminalDungeonClient {
 
   private setupCommands(): void {
     console.log(colorize("\n╔═══════════════════════════════════╗", "cyan"));
-    console.log(colorize("║   Terminal Dungeon - Client       ║", "cyan"));
+    console.log(colorize("║   Terminal Dungeon - Cliente      ║", "cyan"));
     console.log(colorize("╚═══════════════════════════════════╝", "cyan"));
-    console.log(`Version: ${GAME_VERSION}\n`);
-    console.log("Commands:");
-    console.log("  list                  - List available lobbies");
-    console.log("  join <code>           - Join a lobby by code");
-    console.log("  connect <ip> <port>   - Connect directly to host");
-    console.log("  help                  - Show all commands");
-    console.log("  quit                  - Exit");
+    console.log(`Versão: ${GAME_VERSION}\n`);
+    console.log("Comandos:");
+    console.log("  list                  - Lista as salas disponíveis");
+    console.log("  join <código>         - Entra em uma sala pelo código");
+    console.log("  connect <ip> <porta>  - Conecta direto ao anfitrião");
+    console.log("  help                  - Mostra todos os comandos");
+    console.log("  quit                  - Sair");
     console.log();
 
     this.rl.prompt();
@@ -131,18 +131,18 @@ class TerminalDungeonClient {
           return false;
         default:
           console.log(
-            colorize(`Unknown command: ${command}. Try 'help'.`, "yellow")
+            colorize(`Comando desconhecido: ${command}. Tente 'help'.`, "yellow")
           );
       }
     } catch (err) {
-      console.log(colorize(`Error: ${(err as Error).message}`, "red"));
+      console.log(colorize(`Erro: ${(err as Error).message}`, "red"));
     }
 
     return true;
   }
 
   private async cmdList(): Promise<void> {
-    console.log(colorize("\nScanning for lobbies...", "cyan"));
+    console.log(colorize("\nProcurando salas...", "cyan"));
 
     // Start discovery if not started
     if (!this.discovery) {
@@ -156,29 +156,29 @@ class TerminalDungeonClient {
     const lobbies = this.discovery.getLobbies();
 
     if (lobbies.length === 0) {
-      console.log(colorize("No lobbies found.", "yellow"));
+      console.log(colorize("Nenhuma sala encontrada.", "yellow"));
       console.log();
-      console.log(colorize("💡 Troubleshooting:", "cyan"));
-      console.log("  • Make sure server is running and you're on the same network");
-      console.log("  • If server is in WSL, it may not broadcast properly");
-      console.log("  • Try direct connection:");
-      console.log(colorize("    > connect <server-ip> <port>", "bright"));
-      console.log(colorize("    Example: connect 192.168.3.3 4000", "dim"));
+      console.log(colorize("Dicas para resolver:", "cyan"));
+      console.log("  • Verifique se o servidor está rodando e se você está na mesma rede");
+      console.log("  • Se o servidor estiver no WSL, o anúncio na rede pode falhar");
+      console.log("  • Tente a conexão direta:");
+      console.log(colorize("    > connect <ip-do-servidor> <porta>", "bright"));
+      console.log(colorize("    Exemplo: connect 192.168.3.3 4000", "dim"));
       console.log();
       return;
     }
 
-    console.log(colorize("\n=== Available Lobbies ===", "bright"));
+    console.log(colorize("\n=== Salas disponíveis ===", "bright"));
     for (const lobby of lobbies) {
       const status =
         lobby.status === "OPEN"
-          ? colorize("OPEN", "green")
+          ? colorize("ABERTA", "green")
           : lobby.status === "IN_GAME"
-          ? colorize("IN_GAME", "yellow")
-          : colorize("FULL", "red");
+          ? colorize("EM JOGO", "yellow")
+          : colorize("CHEIA", "red");
 
       console.log(
-        `  Code: ${colorize(lobby.code, "bright")} | ${lobby.host}:${lobby.port} | ${lobby.players}/${lobby.maxPlayers} | ${status}`
+        `  Código: ${colorize(lobby.code, "bright")} | ${lobby.host}:${lobby.port} | ${lobby.players}/${lobby.maxPlayers} | ${status}`
       );
     }
     console.log();
@@ -186,7 +186,7 @@ class TerminalDungeonClient {
 
   private async cmdJoin(code?: string): Promise<void> {
     if (!code) {
-      console.log(colorize("Usage: join <code>", "yellow"));
+      console.log(colorize("Uso: join <código>", "yellow"));
       return;
     }
 
@@ -202,7 +202,7 @@ class TerminalDungeonClient {
 
     if (!lobby) {
       console.log(
-        colorize(`Lobby ${code} not found. Try 'list' first.`, "red")
+        colorize(`Sala ${code} não encontrada. Use 'list' primeiro.`, "red")
       );
       return;
     }
@@ -211,7 +211,7 @@ class TerminalDungeonClient {
     if (lobby.version !== GAME_VERSION) {
       console.log(
         colorize(
-          `Version mismatch! Server: ${lobby.version}, Client: ${GAME_VERSION}`,
+          `Versão incompatível! Servidor: ${lobby.version}, Cliente: ${GAME_VERSION}`,
           "red"
         )
       );
@@ -219,17 +219,17 @@ class TerminalDungeonClient {
     }
 
     // Prompt for name
-    const name = await this.prompt("Enter your name: ");
+    const name = await this.prompt("Digite seu nome: ");
     if (!name.trim()) {
-      console.log(colorize("Name required.", "yellow"));
+      console.log(colorize("O nome é obrigatório.", "yellow"));
       return;
     }
 
     // Prompt for password
-    const password = await this.prompt("Enter lobby password: ");
+    const password = await this.prompt("Digite a senha da sala: ");
 
     // Connect
-    console.log(colorize(`\nConnecting to ${lobby.host}:${lobby.port}...`, "cyan"));
+    console.log(colorize(`\nConectando a ${lobby.host}:${lobby.port}...`, "cyan"));
 
     this.client = new GameClient(lobby.host, lobby.port);
 
@@ -238,7 +238,7 @@ class TerminalDungeonClient {
 
     this.client.onMessage = (msg) => this.handleServerMessage(msg);
     this.client.onConnect = () => {
-      console.log(colorize("Connected!", "green"));
+      console.log(colorize("Conectado!", "green"));
       
       // Try REJOIN first if we have a session token, otherwise JOIN
       if (this.reconnectAttempts > 0 && this.client) {
@@ -252,7 +252,7 @@ class TerminalDungeonClient {
       }
     };
     this.client.onDisconnect = () => {
-      console.log(colorize("Disconnected from server.", "red"));
+      console.log(colorize("Desconectado do servidor.", "red"));
       this.connected = false;
       this.reconnectAttempts++;
     };
@@ -261,39 +261,39 @@ class TerminalDungeonClient {
       await this.client.connect();
     } catch (err) {
       console.log(
-        colorize(`Failed to connect: ${(err as Error).message}`, "red")
+        colorize(`Falha ao conectar: ${(err as Error).message}`, "red")
       );
     }
   }
 
   private async cmdConnect(ip?: string, portStr?: string): Promise<void> {
     if (!ip || !portStr) {
-      console.log(colorize("Usage: connect <ip> <port>", "yellow"));
-      console.log(colorize("Example: connect 192.168.1.100 4000", "dim"));
+      console.log(colorize("Uso: connect <ip> <porta>", "yellow"));
+      console.log(colorize("Exemplo: connect 192.168.1.100 4000", "dim"));
       return;
     }
 
     const port = parseInt(portStr, 10);
     if (isNaN(port) || port < 1 || port > 65535) {
-      console.log(colorize("Invalid port number.", "red"));
+      console.log(colorize("Número de porta inválido.", "red"));
       return;
     }
 
     // Prompt for name
-    const name = await this.prompt("Enter your name: ");
+    const name = await this.prompt("Digite seu nome: ");
     if (!name.trim()) {
-      console.log(colorize("Name required.", "yellow"));
+      console.log(colorize("O nome é obrigatório.", "yellow"));
       return;
     }
 
     // Prompt for password
-    const password = await this.prompt("Enter lobby password: ");
+    const password = await this.prompt("Digite a senha da sala: ");
 
     // Prompt for lobby ID (optional, can use empty string)
-    const lobbyId = await this.prompt("Enter lobby ID (press Enter to skip): ");
+    const lobbyId = await this.prompt("Digite o ID da sala (Enter para pular): ");
 
     // Connect
-    console.log(colorize(`\nConnecting to ${ip}:${port}...`, "cyan"));
+    console.log(colorize(`\nConectando a ${ip}:${port}...`, "cyan"));
 
     this.client = new GameClient(ip, port);
 
@@ -304,7 +304,7 @@ class TerminalDungeonClient {
 
     this.client.onMessage = (msg) => this.handleServerMessage(msg);
     this.client.onConnect = () => {
-      console.log(colorize("Connected!", "green"));
+      console.log(colorize("Conectado!", "green"));
       
       // Try REJOIN first if we have a session token, otherwise JOIN
       if (this.reconnectAttempts > 0 && this.client) {
@@ -318,7 +318,7 @@ class TerminalDungeonClient {
       }
     };
     this.client.onDisconnect = () => {
-      console.log(colorize("Disconnected from server.", "red"));
+      console.log(colorize("Desconectado do servidor.", "red"));
       this.connected = false;
       this.reconnectAttempts++;
     };
@@ -327,28 +327,28 @@ class TerminalDungeonClient {
       await this.client.connect();
     } catch (err) {
       console.log(
-        colorize(`Failed to connect: ${(err as Error).message}`, "red")
+        colorize(`Falha ao conectar: ${(err as Error).message}`, "red")
       );
     }
   }
 
   private cmdHelp(): void {
-    console.log(colorize("\n=== Commands ===", "bright"));
-    console.log("Pre-game:");
-    console.log("  list                  - List available lobbies");
-    console.log("  join <code>           - Join a lobby by code");
-    console.log("  connect <ip> <port>   - Connect directly to host (bypass discovery)");
-    console.log("  quit                  - Exit");
-    console.log("\nIn-game:");
-    console.log("  help           - Show help");
-    console.log("  open           - Open a door");
-    console.log("  fight          - Resolve combat");
-    console.log("  flee           - Attempt to escape");
-    console.log("  end            - End turn");
-    console.log("  hand           - View your hand");
-    console.log("  view [what]    - View game state");
-    console.log("  chat <msg>     - Public chat");
-    console.log("\nType 'help <command>' for details.");
+    console.log(colorize("\n=== Comandos ===", "bright"));
+    console.log("Antes do jogo:");
+    console.log("  list                  - Lista as salas disponíveis");
+    console.log("  join <código>         - Entra em uma sala pelo código");
+    console.log("  connect <ip> <porta>  - Conecta direto ao anfitrião (sem descoberta)");
+    console.log("  quit                  - Sair");
+    console.log("\nDurante o jogo:");
+    console.log("  help           - Mostra a ajuda");
+    console.log("  open           - Abre uma porta");
+    console.log("  fight          - Resolve o combate");
+    console.log("  flee           - Tenta fugir");
+    console.log("  end            - Encerra o turno");
+    console.log("  hand           - Mostra sua mão");
+    console.log("  view [o quê]   - Mostra o estado do jogo");
+    console.log("  chat <msg>     - Chat público");
+    console.log("\nDigite 'help <comando>' para detalhes.");
     console.log();
   }
 
@@ -370,7 +370,7 @@ class TerminalDungeonClient {
         // Keep-alive
         break;
       default:
-        console.log(colorize(`Unknown message type: ${msg.t}`, "yellow"));
+        console.log(colorize(`Tipo de mensagem desconhecido: ${msg.t}`, "yellow"));
     }
   }
 
@@ -393,16 +393,16 @@ class TerminalDungeonClient {
     this.commandHandler.setMyId(msg.you);
     this.commandHandler.setHand(this.myHand);
 
-    console.log(colorize("\n✓ Welcome to the game!", "green"));
-    console.log(`Your ID: ${msg.you}`);
-    console.log(`Max Level: ${msg.manifest.maxLevel}`);
+    console.log(colorize("\n✓ Bem-vindo ao jogo!", "green"));
+    console.log(`Seu ID: ${msg.you}`);
+    console.log(`Nível máximo: ${msg.manifest.maxLevel}`);
     console.log(
-      `Decks: ${msg.decks.doors.name} + ${msg.decks.treasures.name}`
+      `Baralhos: ${msg.decks.doors.name} + ${msg.decks.treasures.name}`
     );
     console.log();
     console.log(
       colorize(
-        "Game starting soon! Type 'help' for commands or 'view all' to see the game state.",
+        "O jogo vai começar em breve! Digite 'help' para ver os comandos ou 'view all' para ver o estado do jogo.",
         "cyan"
       )
     );
@@ -440,16 +440,16 @@ class TerminalDungeonClient {
 
     // Always print events to console (unless in follow mode)
     if (this.renderer.getFollowMode() !== "feed") {
-      console.log(colorize(`[EVENT] ${event}`, "cyan"));
+      console.log(colorize(`[EVENTO] ${event}`, "cyan"));
     }
   }
 
   private handleError(msg: ErrorMessage): void {
-    console.log(colorize(`[ERROR] ${msg.msg}`, "red"));
+    console.log(colorize(`[ERRO] ${msg.msg}`, "red"));
 
     // Handle session expiration - clear token and try JOIN on next attempt
-    if (msg.msg.includes("Session not found") || msg.msg.includes("expired")) {
-      console.log(colorize("Session expired, will try fresh login on reconnect...", "yellow"));
+    if (msg.msg.includes("Sessão não encontrada") || msg.msg.includes("expirada")) {
+      console.log(colorize("Sessão expirada; a próxima reconexão fará um novo login...", "yellow"));
       if (this.client) {
         this.client.clearSession();
       }
@@ -458,16 +458,16 @@ class TerminalDungeonClient {
 
     // Disable reconnect for fatal errors
     const fatalErrors = [
-      "Lobby is full",
-      "game already started",
-      "Invalid password",
-      "Lobby not found",
+      "A sala está cheia",
+      "o jogo já começou",
+      "Senha incorreta",
+      "A sala não existe",
     ];
 
     if (fatalErrors.some((err) => msg.msg.includes(err))) {
       console.log(
         colorize(
-          "\n⚠ Cannot reconnect - please use 'list' to find another lobby or 'quit' to exit.",
+          "\nAtenção: não é possível reconectar. Use 'list' para achar outra sala ou 'quit' para sair.",
           "yellow"
         )
       );
@@ -488,7 +488,7 @@ class TerminalDungeonClient {
   }
 
   private shutdown(): void {
-    console.log(colorize("\nGoodbye!", "cyan"));
+    console.log(colorize("\nAté logo!", "cyan"));
     if (this.client) {
       this.client.disconnect();
     }
@@ -504,7 +504,7 @@ class TerminalDungeonClient {
     } catch (err) {
       console.log(
         colorize(
-          `Failed to start discovery: ${(err as Error).message}`,
+          `Falha ao iniciar a descoberta: ${(err as Error).message}`,
           "red"
         )
       );

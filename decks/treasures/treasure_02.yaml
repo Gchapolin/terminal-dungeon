@@ -1,101 +1,104 @@
 deck:
   kind: treasures
   id: treasure_02
-  name: "Magical Artifacts"
+  name: "Artefatos Mágicos"
   version: 1
-  language: "en"
+  language: "pt-BR"
   cards:
     # ========== TIER 1 ITEMS ==========
     - id: T101
       tier: 1
       type: item
-      name: "Wand of Sparks"
+      name: "Varinha de Faíscas"
       slot: weapon
       size: small
       bonus: 2
-      text: "A simple wand that shoots sparks."
+      text: "Uma varinha simples que solta faíscas."
       repeat: 2
 
     - id: T102
       tier: 1
       type: item
-      name: "Enchanted Robe"
+      name: "Manto Encantado"
       slot: armor
       size: big
       bonus: 1
-      text: "Lightweight magical protection."
+      text: "Proteção mágica e leve."
       repeat: 2
 
     - id: T103
       tier: 1
       type: inst
-      name: "Potion of Strength"
-      effect: "+3 power in one combat only."
-      text: "+3 power in one combat only."
+      name: "Poção da Força"
+      effect: "Use em combate: +3 para o lado que enfrenta o Monstro."
+      bonus: 3
+      text: "+3 de poder em um único combate."
       repeat: 3
 
     - id: T104
       tier: 1
       type: levelup
-      name: "Scroll of Power"
-      effect: "Go up 1 level."
-      text: "Go up 1 level."
+      name: "Pergaminho do Poder"
+      effect: "+1 Nível (máx. 1 por turno)."
+      text: "Suba 1 Nível."
       repeat: 2
 
     # ========== TIER 2 ITEMS ==========
     - id: T105
       tier: 2
       type: item
-      name: "Staff of Lightning"
+      name: "Cajado do Relâmpago"
       slot: weapon
       size: big
       bonus: 4
-      text: "Channels the power of storms."
+      text: "Canaliza o poder das tempestades."
       repeat: 2
 
     - id: T106
       tier: 2
       type: item
-      name: "Crystal Shield"
+      name: "Escudo de Cristal"
       slot: shield
       size: big
       bonus: 3
-      text: "Magical shield made of pure crystal."
+      text: "Escudo mágico feito de cristal puro."
       repeat: 1
 
     - id: T107
       tier: 2
       type: inst
-      name: "Elixir of Might"
-      effect: "+5 power in one combat."
-      text: "+5 power in one combat."
+      name: "Elixir do Poderio"
+      effect: "Use em combate: +5 para o lado que enfrenta o Monstro."
+      bonus: 5
+      text: "+5 de poder em um combate."
       repeat: 2
 
     # ========== TIER 3 ITEMS ==========
     - id: T108
       tier: 3
       type: item
-      name: "Archmage's Staff"
+      name: "Cajado do Arquimago"
       slot: weapon
       size: big
       bonus: 6
-      text: "The ultimate magical weapon."
+      text: "A arma mágica definitiva."
       repeat: 1
 
     - id: T109
       tier: 3
       type: item
-      name: "Legendary Amulet"
+      name: "Amuleto Lendário"
       slot: headgear
       size: small
       bonus: 4
-      text: "Ancient artifact of immense power."
+      text: "Artefato antigo de imenso poder."
       repeat: 1
 
     - id: T110
       tier: 3
       type: levelup
-      name: "Ancient Tome"
-      effect: "Go up 2 levels."
-      text: "Go up 2 levels."
+      name: "Tomo Antigo"
+      effect: "+2 Níveis (máx. 1 por turno)."
+      levels: 2
+      text: "Suba 2 Níveis."
       repeat: 1

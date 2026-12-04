@@ -51,13 +51,13 @@ export class GameServer {
   start(): Promise<void> {
     return new Promise((resolve, reject) => {
       this.server.listen(this.port, () => {
-        logger.info(`TCP server listening on port ${this.port}`);
+        logger.info(`Servidor TCP escutando na porta ${this.port}`);
         this.startKeepAlive();
         resolve();
       });
 
       this.server.on("error", (err) => {
-        logger.error("TCP server error:", err);
+        logger.error("Erro no servidor TCP:", err);
         reject(err);
       });
     });
@@ -73,12 +73,12 @@ export class GameServer {
     }
 
     this.server.close();
-    logger.info("TCP server stopped");
+    logger.info("Servidor TCP parado");
   }
 
   private handleConnection(socket: net.Socket): void {
     const address = `${socket.remoteAddress}:${socket.remotePort}`;
-    logger.info(`New connection from ${address}`);
+    logger.info(`Nova conexão de ${address}`);
 
     let buffer = "";
     let clientId: string | null = null;
@@ -106,9 +106,9 @@ export class GameServer {
                   sessionToken: result.sessionToken,
                   lastPing: Date.now(),
                 });
-                logger.info(`Registered client ${clientId} (${message.name})`);
+                logger.info(`Cliente ${clientId} (${message.name}) registrado`);
               } else {
-                socket.write(JSON.stringify({ t: "ERROR", msg: result.error || "Failed to join" }) + "\n");
+                socket.write(JSON.stringify({ t: "ERROR", msg: result.error || "Falha ao entrar na sala" }) + "\n");
                 socket.destroy();
               }
             }
@@ -129,10 +129,10 @@ export class GameServer {
                     lastPing: Date.now(),
                   });
                   this.disconnectedSessions.delete(message.sessionToken);
-                  logger.info(`Client ${clientId} (${session.playerName}) rejoined`);
+                  logger.info(`Cliente ${clientId} (${session.playerName}) voltou`);
                 }
               } else {
-                socket.write(JSON.stringify({ t: "ERROR", msg: result.error || "Failed to rejoin" }) + "\n");
+                socket.write(JSON.stringify({ t: "ERROR", msg: result.error || "Falha ao voltar à sala" }) + "\n");
                 socket.destroy();
               }
             }
@@ -150,13 +150,13 @@ export class GameServer {
             }
           }
         } catch (err) {
-          logger.error("Failed to parse message:", err);
+          logger.error("Falha ao interpretar a mensagem:", err);
         }
       }
     });
 
     socket.on("close", () => {
-      logger.info(`Connection closed: ${address}`);
+      logger.info(`Conexão encerrada: ${address}`);
       if (clientId) {
         const client = this.clients.get(clientId);
         if (client) {
@@ -167,7 +167,7 @@ export class GameServer {
             sessionToken: client.sessionToken,
             disconnectedAt: Date.now(),
           });
-          logger.info(`Saved session for ${client.playerName} (${clientId})`);
+          logger.info(`Sessão salva para ${client.playerName} (${clientId})`);
         }
         
         this.clients.delete(clientId);
@@ -178,7 +178,7 @@ export class GameServer {
     });
 
     socket.on("error", (err) => {
-      logger.error(`Socket error for ${address}:`, err);
+      logger.error(`Erro no socket de ${address}:`, err);
     });
   }
 
@@ -246,7 +246,7 @@ export class GameServer {
       for (const [id, client] of this.clients.entries()) {
         // Disconnect if no ping for 30s
         if (now - client.lastPing > 30000) {
-          logger.warn(`Client ${id} timed out`);
+          logger.warn(`Cliente ${id} excedeu o tempo limite`);
           client.socket.destroy();
           this.clients.delete(id);
           if (this.onDisconnect) {
@@ -261,7 +261,7 @@ export class GameServer {
       // Clean up expired disconnected sessions
       for (const [token, session] of this.disconnectedSessions.entries()) {
         if (now - session.disconnectedAt > this.sessionTimeout) {
-          logger.info(`Session expired for ${session.playerName} (${session.playerId})`);
+          logger.info(`Sessão expirada para ${session.playerName} (${session.playerId})`);
           this.disconnectedSessions.delete(token);
         }
       }

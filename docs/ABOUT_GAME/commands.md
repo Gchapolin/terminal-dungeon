@@ -136,13 +136,13 @@ Decline a help offer.
 
 **Valid in phase:** FIGHT
 
-### `mod +N`
-Play a modifier on the current Monster. Maximum 1 modifier per Monster (MVP rule).
+### `mod <card>`
+Play a card that changes the current Monster (e.g. Grease Trap: Monster gets -2). The value always comes from the card. Maximum 1 modifier per Monster (MVP rule). `play <card>` does the same.
 
 **Example:**
 ```
-mod +3
-mod -2
+mod 3        # card at index 3 in your hand
+mod T087-1   # or by card id
 ```
 
 **Valid in phase:** FIGHT

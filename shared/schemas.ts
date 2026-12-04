@@ -30,6 +30,10 @@ const CurseCardSchema = z.object({
   name: z.string(),
   effect: z.string(),
   text: z.string().optional(),
+  levels: z.number().int().optional(),
+  treasures: z.number().int().min(0).optional(),
+  lose: z.enum(["best", "all"]).optional(),
+  combat: z.number().int().optional(),
   repeat: z.number().int().min(1).optional(),
 });
 
@@ -40,6 +44,10 @@ const EventCardSchema = z.object({
   name: z.string(),
   effect: z.string(),
   text: z.string().optional(),
+  levels: z.number().int().optional(),
+  treasures: z.number().int().min(0).optional(),
+  lose: z.enum(["best", "all"]).optional(),
+  combat: z.number().int().optional(),
   repeat: z.number().int().min(1).optional(),
 });
 
@@ -66,6 +74,10 @@ const InstantCardSchema = z.object({
   name: z.string(),
   effect: z.string(),
   text: z.string().optional(),
+  bonus: z.number().int().optional(),
+  monster: z.number().int().optional(),
+  escape: z.boolean().optional(),
+  winUpTo: z.number().int().optional(),
   repeat: z.number().int().min(1).optional(),
 });
 
@@ -76,6 +88,7 @@ const LevelUpCardSchema = z.object({
   name: z.string(),
   effect: z.string(),
   text: z.string().optional(),
+  levels: z.number().int().min(1).optional(),
   repeat: z.number().int().min(1).optional(),
 });
 

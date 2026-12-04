@@ -57,7 +57,7 @@ export function loadDeck(filePath: string, kind: DeckKind): LoadedDeck {
 
   if (!result.success) {
     throw new Error(
-      `Invalid ${kind} deck at ${filePath}: ${result.error.message}`
+      `Baralho inválido (${kind}) em ${filePath}: ${result.error.message}`
     );
   }
 
@@ -111,7 +111,7 @@ export function loadDecksFromDir(
         const deck = loadDeck(filePath, kind);
         decks.set(deck.definition.id, deck);
       } catch (err) {
-        console.error(`Failed to load deck ${filePath}:`, err);
+        console.error(`Falha ao carregar o baralho ${filePath}:`, err);
       }
     }
   }
@@ -218,7 +218,7 @@ export function drawCards(
  */
 export function mergeDecks(decks: LoadedDeck[]): LoadedDeck {
   if (decks.length === 0) {
-    throw new Error("Cannot merge empty deck list");
+    throw new Error("Não é possível juntar uma lista vazia de baralhos");
   }
 
   if (decks.length === 1) {
@@ -230,7 +230,7 @@ export function mergeDecks(decks: LoadedDeck[]): LoadedDeck {
   for (const deck of decks) {
     if (deck.definition.kind !== kind) {
       throw new Error(
-        `Cannot merge decks of different kinds: ${kind} and ${deck.definition.kind}`
+        `Não é possível juntar baralhos de tipos diferentes: ${kind} e ${deck.definition.kind}`
       );
     }
   }

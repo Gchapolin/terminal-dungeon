@@ -140,7 +140,7 @@ export function getPortForwardCommand(
   port: number
 ): { powershell: string; info: string } {
   const powershell = `netsh interface portproxy add v4tov4 listenaddress=0.0.0.0 listenport=${port} connectaddress=${wslIP} connectport=${port}`;
-  const info = `Run this in PowerShell as Administrator on Windows to forward port ${port}`;
+  const info = `Execute isto no PowerShell como Administrador no Windows para redirecionar a porta ${port}`;
 
   return { powershell, info };
 }

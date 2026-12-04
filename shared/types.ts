@@ -31,7 +31,16 @@ export interface MonsterCard {
   text: string;
 }
 
-export interface CurseCard {
+// Mechanical effect of a curse or event. `effect` is display text only.
+// `lose` with `levels` is either/or: lose the item; with nothing equipped, lose the levels.
+export interface DoorEffect {
+  levels?: number; // +gain / -loss (minimum level 1)
+  treasures?: number; // treasures drawn
+  lose?: "best" | "all"; // equipped items lost
+  combat?: number; // power modifier for the player's next combat
+}
+
+export interface CurseCard extends DoorEffect {
   id: string;
   tier: CardTier;
   type: "curse";
@@ -40,7 +49,7 @@ export interface CurseCard {
   text?: string;
 }
 
-export interface EventCard {
+export interface EventCard extends DoorEffect {
   id: string;
   tier: CardTier;
   type: "event";
@@ -67,6 +76,10 @@ export interface InstantCard {
   name: string;
   effect: string;
   text?: string;
+  bonus?: number; // added to the fighting player's side
+  monster?: number; // added to the monster (counts as the fight's one modifier)
+  escape?: boolean; // attacker escapes the fight
+  winUpTo?: number; // attacker wins if the monster level is at most this
 }
 
 export interface LevelUpCard {
@@ -76,6 +89,7 @@ export interface LevelUpCard {
   name: string;
   effect: string;
   text?: string;
+  levels?: number; // default 1
 }
 
 export type TreasureCard = ItemCard | InstantCard | LevelUpCard;
@@ -113,6 +127,7 @@ export interface Player {
   equipped: ItemCard[];
   isDead: boolean;
   levelUpsThisTurn: number;
+  nextCombat?: number; // pending power modifier from a curse
 }
 
 export interface FightState {

@@ -112,7 +112,7 @@ export function formatCard(
   const prefix = index !== undefined ? `[${index}] ` : "";
   
   if (card.type === "monster") {
-    return `${prefix}${card.name} (Lvl ${card.level}, ${card.treasures}T) - ${card.text}`;
+    return `${prefix}${card.name} (Nív ${card.level}, ${card.treasures}T) - ${card.text}`;
   } else if (card.type === "item") {
     return `${prefix}${card.name} (+${card.bonus}) - ${card.text}`;
   } else if (card.type === "curse" || card.type === "event") {

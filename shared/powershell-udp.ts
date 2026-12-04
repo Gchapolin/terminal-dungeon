@@ -25,7 +25,7 @@ export class PowerShellBeaconSender {
    */
   start(beacon: BeaconMessage, port: number = 9999): boolean {
     if (!isWSL()) {
-      console.log("[PowerShell Beacon] Not in WSL, skipping PowerShell beacon");
+      console.log("[Beacon PowerShell] Fora do WSL, beacon via PowerShell ignorado");
       return false;
     }
 
@@ -57,18 +57,18 @@ export class PowerShellBeaconSender {
       });
 
       this.process.stderr?.on("data", (data) => {
-        console.error(`[PowerShell Beacon ERROR] ${data.toString().trim()}`);
+        console.error(`[Beacon PowerShell ERRO] ${data.toString().trim()}`);
       });
 
       this.process.on("exit", (code) => {
         if (code !== 0) {
-          console.error(`[PowerShell Beacon] Process exited with code ${code}`);
+          console.error(`[Beacon PowerShell] Processo encerrado com código ${code}`);
         }
       });
 
       return true;
     } catch (error) {
-      console.error("[PowerShell Beacon] Failed to start:", error);
+      console.error("[Beacon PowerShell] Falha ao iniciar:", error);
       return false;
     }
   }
@@ -78,7 +78,7 @@ export class PowerShellBeaconSender {
    */
   stop(): void {
     if (this.process) {
-      console.log("[PowerShell Beacon] Stopping...");
+      console.log("[Beacon PowerShell] Parando...");
       this.process.kill();
       this.process = undefined;
     }
@@ -118,7 +118,7 @@ export class PowerShellBeaconReceiver {
    */
   start(port: number = 9999, callback: (beacon: BeaconMessage) => void): boolean {
     if (!isWSL()) {
-      console.log("[PowerShell Receiver] Not in WSL, skipping PowerShell receiver");
+      console.log("[Receptor PowerShell] Fora do WSL, receptor via PowerShell ignorado");
       return false;
     }
 
@@ -158,24 +158,24 @@ export class PowerShellBeaconReceiver {
         } catch {
           // Ignore non-JSON lines (info messages)
           if (!line.startsWith("[PowerShell")) {
-            console.log(`[PowerShell Receiver] ${line}`);
+            console.log(`[Receptor PowerShell] ${line}`);
           }
         }
       });
 
       this.process.stderr?.on("data", (data) => {
-        console.error(`[PowerShell Receiver ERROR] ${data.toString().trim()}`);
+        console.error(`[Receptor PowerShell ERRO] ${data.toString().trim()}`);
       });
 
       this.process.on("exit", (code) => {
         if (code !== 0) {
-          console.error(`[PowerShell Receiver] Process exited with code ${code}`);
+          console.error(`[Receptor PowerShell] Processo encerrado com código ${code}`);
         }
       });
 
       return true;
     } catch (error) {
-      console.error("[PowerShell Receiver] Failed to start:", error);
+      console.error("[Receptor PowerShell] Falha ao iniciar:", error);
       return false;
     }
   }
@@ -185,7 +185,7 @@ export class PowerShellBeaconReceiver {
    */
   stop(): void {
     if (this.process) {
-      console.log("[PowerShell Receiver] Stopping...");
+      console.log("[Receptor PowerShell] Parando...");
       this.process.kill();
       this.process = undefined;
     }

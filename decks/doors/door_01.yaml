@@ -1,267 +1,282 @@
 deck:
   kind: doors
   id: door_01
-  name: "Classic Doors"
+  name: "Portas Clássicas"
   version: 1
-  language: "en"
+  language: "pt-BR"
   cards:
     # ========== TIER 1 MONSTERS (Level 1-5) ==========
     - id: D001
       tier: 1
       type: monster
-      name: "Puny Goblin"
+      name: "Goblin Mirrado"
       level: 2
       treasures: 1
-      reward: "+1 level"
-      penalty: "Discard 1 card."
-      text: "A weak goblin looking for trouble."
+      reward: "+1 Nível"
+      penalty: "Descarte 1 carta."
+      text: "Um goblin fracote procurando encrenca."
       repeat: 2
 
     - id: D002
       tier: 1
       type: monster
-      name: "Giant Rat"
+      name: "Rato Gigante"
       level: 1
       treasures: 1
-      reward: "+1 level"
-      penalty: "Lose 1 small item."
-      text: "Squeaky and aggressive."
+      reward: "+1 Nível"
+      penalty: "Perca 1 item pequeno."
+      text: "Guinchador e agressivo."
       repeat: 2
 
     - id: D003
       tier: 1
       type: monster
-      name: "Bandit"
+      name: "Bandido"
       level: 3
       treasures: 1
-      reward: "+1 level"
-      penalty: "Lose 200 gold worth of items."
-      text: "Give me your lunch money!"
+      reward: "+1 Nível"
+      penalty: "Perca o equivalente a 200 de ouro em itens."
+      text: "Passa o dinheiro do lanche!"
 
     - id: D004
       tier: 1
       type: monster
-      name: "Skeleton"
+      name: "Esqueleto"
       level: 2
       treasures: 1
-      reward: "+1 level"
-      penalty: "Discard your armor."
-      text: "Rattles menacingly."
+      reward: "+1 Nível"
+      penalty: "Descarte sua armadura."
+      text: "Chacoalha de um jeito ameaçador."
 
     - id: D005
       tier: 1
       type: monster
-      name: "Wild Boar"
+      name: "Javali Selvagem"
       level: 4
       treasures: 2
-      reward: "+1 level"
-      penalty: "Lose your weakest item."
-      text: "Tusks and attitude."
+      reward: "+1 Nível"
+      penalty: "Perca seu item mais fraco."
+      text: "Presas e atitude."
 
     - id: D006
       tier: 1
       type: monster
-      name: "Kobold Warrior"
+      name: "Kobold Guerreiro"
       level: 5
       treasures: 2
-      reward: "+1 level"
-      penalty: "Lose 1 hand item."
-      text: "Small but fierce!"
+      reward: "+1 Nível"
+      penalty: "Perca 1 item de mão."
+      text: "Pequeno, mas feroz!"
 
     # ========== TIER 1 CURSES ==========
     - id: D020
       tier: 1
       type: curse
-      name: "Troll Tax"
-      effect: "Lose items worth 200 gold or 1 big item."
-      text: "You gotta pay the troll toll!"
+      name: "Pedágio do Troll"
+      effect: "Perca seu melhor item equipado."
+      lose: best
+      text: "Tem que pagar o pedágio do troll!"
 
     - id: D021
       tier: 1
       type: curse
-      name: "Duck of Doom"
-      effect: "-1 Level (minimum 1)."
-      text: "Quack."
+      name: "Pato da Perdição"
+      effect: "-1 Nível (mínimo 1)."
+      levels: -1
+      text: "Quá."
 
     - id: D022
       tier: 1
       type: curse
-      name: "Lose Your Shoe"
-      effect: "Lose your footgear or -1 Level."
-      text: "Where did it go?"
+      name: "Perdeu o Sapato"
+      effect: "-1 Nível (mínimo 1)."
+      levels: -1
+      text: "Cadê ele?"
 
     # ========== TIER 1 EVENTS ==========
     - id: D030
       tier: 1
       type: event
-      name: "Wandering Merchant"
-      effect: "Draw 1 Treasure card."
-      text: "Got some rare things on sale, stranger!"
+      name: "Mercador Andarilho"
+      effect: "Compre 1 carta de Tesouro."
+      treasures: 1
+      text: "Tenho umas raridades à venda, forasteiro!"
 
     - id: D031
       tier: 1
       type: event
-      name: "Friendly Cleric"
-      effect: "+1 Level (maximum once per turn applies)."
-      text: "Blessings upon you!"
+      name: "Clérigo Amigável"
+      effect: "+1 Nível."
+      levels: 1
+      text: "Bênçãos sobre você!"
 
     # ========== TIER 2 MONSTERS (Level 6-10) ==========
     - id: D100
       tier: 2
       type: monster
-      name: "Orc Warrior"
+      name: "Orc Guerreiro"
       level: 6
       treasures: 2
-      reward: "+1 level"
-      penalty: "Lose your armor and -1 Level."
-      text: "Green, mean, and ready to fight."
+      reward: "+1 Nível"
+      penalty: "Perca sua armadura e -1 Nível."
+      text: "Verde, malvado e pronto para a briga."
       repeat: 2
 
     - id: D101
       tier: 2
       type: monster
-      name: "Gelatinous Cube"
+      name: "Cubo Gelatinoso"
       level: 7
       treasures: 2
-      reward: "+1 level"
-      penalty: "Discard all your armor items."
-      text: "It's translucent and hungry."
+      reward: "+1 Nível"
+      penalty: "Descarte todos os seus itens de armadura."
+      text: "É translúcido e está com fome."
 
     - id: D102
       tier: 2
       type: monster
-      name: "Minotaur"
+      name: "Minotauro"
       level: 8
       treasures: 3
-      reward: "+1 level"
-      penalty: "Lose your biggest item or -2 Levels."
-      text: "Half man, half bull, all angry."
+      reward: "+1 Nível"
+      penalty: "Perca seu maior item ou -2 Níveis."
+      text: "Metade homem, metade touro, todo raiva."
 
     - id: D103
       tier: 2
       type: monster
-      name: "Dark Mage"
+      name: "Mago Sombrio"
       level: 9
       treasures: 3
-      reward: "+1 level"
-      penalty: "All players lose 1 card from hand."
-      text: "Casts nasty hexes."
+      reward: "+1 Nível"
+      penalty: "Todos os jogadores perdem 1 carta da mão."
+      text: "Lança feitiços cruéis."
 
     - id: D104
       tier: 2
       type: monster
-      name: "Vampire"
+      name: "Vampiro"
       level: 10
       treasures: 3
-      reward: "+1 level"
-      penalty: "Lose 2 Levels (minimum 1)."
-      text: "I vant to suck your levels!"
+      reward: "+1 Nível"
+      penalty: "Perca 2 Níveis (mínimo 1)."
+      text: "Eu querrro sugarrr seus níveis!"
 
     # ========== TIER 2 CURSES ==========
     - id: D120
       tier: 2
       type: curse
-      name: "Curse of Weakness"
-      effect: "-2 to your next combat roll."
-      text: "You feel drained..."
+      name: "Maldição da Fraqueza"
+      effect: "-2 de poder no seu próximo combate."
+      combat: -2
+      text: "Você se sente esgotado..."
 
     - id: D121
       tier: 2
       type: curse
-      name: "Lose Your Class"
-      effect: "Lose all class bonuses (if any)."
-      text: "You're just a regular person now."
+      name: "Perdeu a Classe"
+      effect: "Perca todos os bônus de classe (se houver)."
+      text: "Agora você é só uma pessoa comum."
 
     - id: D122
       tier: 2
       type: curse
-      name: "Malign Mirror"
-      effect: "Discard your headgear or lose 2 Levels."
-      text: "Your reflection mocks you."
+      name: "Espelho Maligno"
+      effect: "-2 Níveis (mínimo 1)."
+      levels: -2
+      text: "Seu reflexo zomba de você."
 
     # ========== TIER 2 EVENTS ==========
     - id: D130
       tier: 2
       type: event
-      name: "Treasure Hoard"
-      effect: "Draw 2 Treasure cards."
-      text: "Jackpot!"
+      name: "Pilha de Tesouros"
+      effect: "Compre 2 cartas de Tesouro."
+      treasures: 2
+      text: "Tirou a sorte grande!"
 
     - id: D131
       tier: 2
       type: event
-      name: "Divine Intervention"
-      effect: "+1 Level and draw 1 Treasure."
-      text: "The gods smile upon you!"
+      name: "Intervenção Divina"
+      effect: "+1 Nível e compre 1 carta de Tesouro."
+      levels: 1
+      treasures: 1
+      text: "Os deuses sorriem para você!"
 
     # ========== TIER 3 MONSTERS (Level 11-15) ==========
     - id: D200
       tier: 3
       type: monster
-      name: "Ancient Dragon"
+      name: "Dragão Ancião"
       level: 14
       treasures: 4
-      reward: "+1 level"
-      penalty: "Lose ALL your items and -3 Levels."
-      text: "Fire-breathing terror of the ages."
+      reward: "+1 Nível"
+      penalty: "Perca TODOS os seus itens e -3 Níveis."
+      text: "Terror cuspidor de fogo das eras."
 
     - id: D201
       tier: 3
       type: monster
-      name: "Lich King"
+      name: "Rei Lich"
       level: 13
       treasures: 4
-      reward: "+1 level"
-      penalty: "All other players gain +1 Level, you lose 2 Levels."
-      text: "Undead overlord of darkness."
+      reward: "+1 Nível"
+      penalty: "Todos os outros jogadores ganham +1 Nível; você perde 2 Níveis."
+      text: "Soberano morto-vivo das trevas."
 
     - id: D202
       tier: 3
       type: monster
-      name: "Demon Lord"
+      name: "Senhor Demônio"
       level: 12
       treasures: 3
-      reward: "+1 level"
-      penalty: "Discard half your items (rounded up)."
-      text: "Bringer of chaos and ruin."
+      reward: "+1 Nível"
+      penalty: "Descarte metade dos seus itens (arredondando para cima)."
+      text: "Portador do caos e da ruína."
 
     - id: D203
       tier: 3
       type: monster
-      name: "Giant Kraken"
+      name: "Kraken Gigante"
       level: 11
       treasures: 3
-      reward: "+1 level"
-      penalty: "Lose all hand items or -2 Levels."
-      text: "From the depths it rises!"
+      reward: "+1 Nível"
+      penalty: "Perca todos os itens de mão ou -2 Níveis."
+      text: "Ele emerge das profundezas!"
 
     # ========== TIER 3 CURSES ==========
     - id: D220
       tier: 3
       type: curse
-      name: "Curse of Doom"
-      effect: "Lose your most powerful item or -2 Levels."
-      text: "Darkness engulfs you."
+      name: "Maldição da Perdição"
+      effect: "Perca seu melhor item equipado; sem item equipado, -2 Níveis (mínimo 1)."
+      lose: best
+      levels: -2
+      text: "A escuridão engole você."
 
     - id: D221
       tier: 3
       type: curse
-      name: "Polymorph"
-      effect: "Lose ALL your items (they don't fit anymore)."
-      text: "You're a sheep now. Baaa."
+      name: "Polimorfia"
+      effect: "Perca todos os itens equipados."
+      lose: all
+      text: "Agora você é uma ovelha. Béééé."
 
     # ========== TIER 3 EVENTS ==========
     - id: D230
       tier: 3
       type: event
-      name: "Epic Treasure Cache"
-      effect: "Draw 3 Treasure cards."
-      text: "The motherlode!"
+      name: "Esconderijo Épico de Tesouros"
+      effect: "Compre 3 cartas de Tesouro."
+      treasures: 3
+      text: "A mina de ouro!"
 
     - id: D231
       tier: 3
       type: event
-      name: "Level Up!"
-      effect: "+2 Levels."
-      text: "You feel incredibly powerful!"
+      name: "Subiu de Nível!"
+      effect: "+2 Níveis."
+      levels: 2
+      text: "Você se sente incrivelmente poderoso!"
 

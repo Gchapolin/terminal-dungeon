@@ -59,7 +59,7 @@ export class Lobby {
 
       if (attempts >= 3) {
         throw new Error(
-          "Too many failed password attempts. Temporarily blocked."
+          "Muitas tentativas de senha incorretas. Bloqueado temporariamente."
         );
       }
 

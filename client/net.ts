@@ -117,7 +117,7 @@ export class GameClient {
           this.onMessage(message);
         }
       } catch (err) {
-        console.error("Failed to parse message:", err);
+        console.error("Falha ao interpretar a mensagem:", err);
       }
     }
   }
@@ -128,7 +128,7 @@ export class GameClient {
     }
 
     if (this.reconnectAttempts >= this.maxReconnectAttempts) {
-      console.error("Max reconnect attempts reached.");
+      console.error("Número máximo de tentativas de reconexão atingido.");
       return;
     }
 
@@ -136,12 +136,12 @@ export class GameClient {
     const delay = this.reconnectDelay * Math.pow(2, this.reconnectAttempts - 1);
 
     console.log(
-      `Reconnecting in ${delay / 1000}s (attempt ${this.reconnectAttempts}/${this.maxReconnectAttempts})...`
+      `Reconectando em ${delay / 1000}s (tentativa ${this.reconnectAttempts}/${this.maxReconnectAttempts})...`
     );
 
     setTimeout(() => {
       this.connect().catch((err) => {
-        console.error("Reconnect failed:", err);
+        console.error("Falha na reconexão:", err);
       });
     }, delay);
   }

@@ -81,12 +81,12 @@ export class CommandHandler {
       if (closest) {
         console.log(
           colorize(
-            `Unknown command '${command}'. Did you mean '${closest}'?`,
+            `Comando desconhecido '${command}'. Você quis dizer '${closest}'?`,
             "yellow"
           )
         );
       } else {
-        console.log(colorize(`Unknown command '${command}'.`, "red"));
+        console.log(colorize(`Comando desconhecido '${command}'.`, "red"));
       }
       return true;
     }
@@ -112,7 +112,7 @@ export class CommandHandler {
           return false;
         case "feedback":
           console.log(
-            colorize("Feedback sent to host logs.", "green")
+            colorize("Feedback enviado para os logs do anfitrião.", "green")
           );
           break;
 
@@ -122,11 +122,11 @@ export class CommandHandler {
           break;
         case "provoke":
           if (args.length === 0) {
-            console.log(colorize("Usage: provoke <card_id or index>", "yellow"));
+            console.log(colorize("Uso: provoke <id ou índice da carta>", "yellow"));
           } else {
             const cardId = this.getCardIdFromIndexOrId(args[0]);
             if (!cardId) {
-              console.log(colorize(`Card '${args[0]}' not found in your hand.`, "red"));
+              console.log(colorize(`Carta '${args[0]}' não encontrada na sua mão.`, "red"));
             } else {
               this.client.send({
                 t: "ACTION",
@@ -158,10 +158,18 @@ export class CommandHandler {
           break;
         case "mod":
           if (args.length === 0) {
-            console.log(colorize("Usage: mod +N", "yellow"));
+            console.log(colorize("Uso: mod <id ou índice da carta>", "yellow"));
           } else {
-            const value = parseInt(args[0]);
-            this.client.send({ t: "ACTION", kind: "MOD", value });
+            const cardId = this.getCardIdFromIndexOrId(args[0]);
+            if (!cardId) {
+              console.log(colorize(`Carta '${args[0]}' não encontrada na sua mão.`, "red"));
+            } else {
+              this.client.send({
+                t: "ACTION",
+                kind: "MOD",
+                cardId,
+              });
+            }
           }
           break;
 
@@ -174,11 +182,11 @@ export class CommandHandler {
           break;
         case "play":
           if (args.length === 0) {
-            console.log(colorize("Usage: play <card_id or index>", "yellow"));
+            console.log(colorize("Uso: play <id ou índice da carta>", "yellow"));
           } else {
             const cardId = this.getCardIdFromIndexOrId(args[0]);
             if (!cardId) {
-              console.log(colorize(`Card '${args[0]}' not found in your hand.`, "red"));
+              console.log(colorize(`Carta '${args[0]}' não encontrada na sua mão.`, "red"));
             } else {
               this.client.send({
                 t: "ACTION",
@@ -190,11 +198,11 @@ export class CommandHandler {
           break;
         case "equip":
           if (args.length === 0) {
-            console.log(colorize("Usage: equip <card_id or index>", "yellow"));
+            console.log(colorize("Uso: equip <id ou índice da carta>", "yellow"));
           } else {
             const cardId = this.getCardIdFromIndexOrId(args[0]);
             if (!cardId) {
-              console.log(colorize(`Card '${args[0]}' not found in your hand.`, "red"));
+              console.log(colorize(`Carta '${args[0]}' não encontrada na sua mão.`, "red"));
             } else {
               this.client.send({
                 t: "ACTION",
@@ -206,7 +214,7 @@ export class CommandHandler {
           break;
         case "unequip":
           if (args.length === 0) {
-            console.log(colorize("Usage: unequip <card_id>", "yellow"));
+            console.log(colorize("Uso: unequip <id da carta>", "yellow"));
           } else {
             this.client.send({
               t: "ACTION",
@@ -220,11 +228,11 @@ export class CommandHandler {
           break;
         case "discard":
           if (args.length === 0) {
-            console.log(colorize("Usage: discard <card_id or index>", "yellow"));
+            console.log(colorize("Uso: discard <id ou índice da carta>", "yellow"));
           } else {
             const cardId = this.getCardIdFromIndexOrId(args[0]);
             if (!cardId) {
-              console.log(colorize(`Card '${args[0]}' not found in your hand.`, "red"));
+              console.log(colorize(`Carta '${args[0]}' não encontrada na sua mão.`, "red"));
             } else {
               this.client.send({
                 t: "ACTION",
@@ -241,7 +249,7 @@ export class CommandHandler {
           break;
         case "inspect":
           console.log(
-            colorize("Inspect not yet implemented.", "yellow")
+            colorize("O comando inspect ainda não foi implementado.", "yellow")
           );
           break;
         case "follow":
@@ -252,10 +260,10 @@ export class CommandHandler {
           break;
 
         default:
-          console.log(colorize(`Command '${command}' not implemented.`, "yellow"));
+          console.log(colorize(`Comando '${command}' não implementado.`, "yellow"));
       }
     } catch (err) {
-      console.log(colorize(`Error: ${(err as Error).message}`, "red"));
+      console.log(colorize(`Erro: ${(err as Error).message}`, "red"));
     }
 
     return true;
@@ -263,25 +271,25 @@ export class CommandHandler {
 
   private cmdHelp(args: string[]): void {
     if (args.length === 0) {
-      console.log(colorize("\n=== Commands ===", "bright"));
-      console.log("Global: help, chat, whisper, rules, status, quit, feedback");
-      console.log("Turn: open, provoke, loot, end");
-      console.log("Combat: fight, flee, accept, decline, mod");
-      console.log("Cards: hand, show, play, equip, unequip, levelup, discard");
-      console.log("Views: view [players|table|hand|feed|all], inspect, follow, unfollow");
-      console.log("\nType 'help <command>' for details.");
+      console.log(colorize("\n=== Comandos ===", "bright"));
+      console.log("Gerais: help, chat, whisper, rules, status, quit, feedback");
+      console.log("Turno: open, provoke, loot, end");
+      console.log("Combate: fight, flee, accept, decline, mod");
+      console.log("Cartas: hand, show, play, equip, unequip, levelup, discard");
+      console.log("Visualização: view [players|table|hand|feed|all], inspect, follow, unfollow");
+      console.log("\nDigite 'help <comando>' para detalhes.");
       console.log();
     } else {
       const cmd = args[0].toLowerCase();
-      console.log(colorize(`\nHelp for '${cmd}':`, "bright"));
-      console.log("(Detailed help not yet implemented)");
+      console.log(colorize(`\nAjuda de '${cmd}':`, "bright"));
+      console.log("(Ajuda detalhada ainda não implementada)");
       console.log();
     }
   }
 
   private cmdChat(msg: string): void {
     if (!msg) {
-      console.log(colorize("Usage: chat <message>", "yellow"));
+      console.log(colorize("Uso: chat <mensagem>", "yellow"));
       return;
     }
     this.client.send({ t: "CHAT", msg });
@@ -289,7 +297,7 @@ export class CommandHandler {
 
   private cmdWhisper(args: string[]): void {
     if (args.length < 2) {
-      console.log(colorize("Usage: whisper @name <message>", "yellow"));
+      console.log(colorize("Uso: whisper @nome <mensagem>", "yellow"));
       return;
     }
     const to = args[0];
@@ -298,41 +306,41 @@ export class CommandHandler {
   }
 
   private cmdRules(): void {
-    console.log(colorize("\n=== Terminal Dungeon Rules ===", "bright"));
-    console.log("Objective: Reach Level 15 (default)");
+    console.log(colorize("\n=== Regras do Terminal Dungeon ===", "bright"));
+    console.log("Objetivo: chegar ao Nível 15 (padrão)");
     console.log();
-    console.log("Turn phases:");
-    console.log("  1. Open Door - reveal a card");
-    console.log("  2. Fight (if Monster) or resolve effect");
-    console.log("  3. Provoke Trouble (optional)");
-    console.log("  4. Loot the Room (if no fight)");
-    console.log("  5. End Turn (hand limit: 5)");
+    console.log("Fases do turno:");
+    console.log("  1. Abrir a Porta - revela uma carta");
+    console.log("  2. Combate (se for Monstro) ou resolver o efeito");
+    console.log("  3. Procurar Encrenca (opcional)");
+    console.log("  4. Saquear a Sala (se não houve combate)");
+    console.log("  5. Encerrar o Turno (limite da mão: 5)");
     console.log();
-    console.log("Combat: Power = Level + Item Bonuses");
-    console.log("Win if Power >= Monster Level");
-    console.log("Flee: roll 5-6 on d6 to escape");
+    console.log("Combate: Poder = Nível + bônus dos Itens");
+    console.log("Vence se Poder >= Nível do Monstro");
+    console.log("Fugir: tire 5 ou 6 no d6 para escapar");
     console.log();
   }
 
   private cmdStatus(): void {
     if (!this.currentState) {
-      console.log(colorize("No game state yet.", "yellow"));
+      console.log(colorize("Ainda não há estado de jogo.", "yellow"));
       return;
     }
 
     const me = this.currentState.players.find((p) => p.id === this.myId);
     if (!me) {
-      console.log(colorize("Player not found.", "yellow"));
+      console.log(colorize("Jogador não encontrado.", "yellow"));
       return;
     }
 
-    console.log(colorize("\n=== Your Status ===", "bright"));
-    console.log(`Name: ${me.name}`);
-    console.log(`Level: ${me.level}`);
-    console.log(`Power: ${me.power}`);
-    console.log(`Hand: ${me.handSize} cards`);
-    console.log(`Phase: ${this.currentState.phase}`);
-    console.log(`Your Turn: ${this.currentState.active === this.myId ? "Yes" : "No"}`);
+    console.log(colorize("\n=== Seu status ===", "bright"));
+    console.log(`Nome: ${me.name}`);
+    console.log(`Nível: ${me.level}`);
+    console.log(`Poder: ${me.power}`);
+    console.log(`Mão: ${me.handSize} cartas`);
+    console.log(`Fase: ${this.currentState.phase}`);
+    console.log(`Sua vez: ${this.currentState.active === this.myId ? "Sim" : "Não"}`);
     console.log();
   }
 
@@ -354,7 +362,7 @@ export class CommandHandler {
 
   private cmdShow(args: string[]): void {
     if (args.length === 0) {
-      console.log(colorize("Usage: show <card_id or index>", "yellow"));
+      console.log(colorize("Uso: show <id ou índice da carta>", "yellow"));
       return;
     }
 
@@ -371,23 +379,23 @@ export class CommandHandler {
     }
 
     if (!card) {
-      console.log(colorize(`Card '${idOrIndex}' not found.`, "red"));
+      console.log(colorize(`Carta '${idOrIndex}' não encontrada.`, "red"));
       return;
     }
 
     console.log(colorize(`\n${card.name}`, "bright"));
-    console.log(`Type: ${card.type}, Tier: ${card.tier}`);
+    console.log(`Tipo: ${card.type}, Tier: ${card.tier}`);
     if ("level" in card) {
-      console.log(`Level: ${card.level}, Treasures: ${(card as any).treasures}`);
+      console.log(`Nível: ${card.level}, Tesouros: ${(card as any).treasures}`);
     }
     if ("bonus" in card) {
-      console.log(`Bonus: +${(card as any).bonus}`);
+      console.log(`Bônus: +${(card as any).bonus}`);
     }
     if ("effect" in card) {
-      console.log(`Effect: ${(card as any).effect}`);
+      console.log(`Efeito: ${(card as any).effect}`);
     }
     if (card.text) {
-      console.log(`Text: ${card.text}`);
+      console.log(`Texto: ${card.text}`);
     }
     console.log();
   }
@@ -395,7 +403,7 @@ export class CommandHandler {
   private cmdView(args: string[]): void {
     if (args.length === 0) {
       console.log(
-        colorize("Usage: view [players|table|hand|feed|all] [n]", "yellow")
+        colorize("Uso: view [players|table|hand|feed|all] [n]", "yellow")
       );
       return;
     }
@@ -403,7 +411,7 @@ export class CommandHandler {
     const subcommand = args[0].toLowerCase();
 
     if (!this.currentState) {
-      console.log(colorize("No game state yet.", "yellow"));
+      console.log(colorize("Ainda não há estado de jogo.", "yellow"));
       return;
     }
 
@@ -425,13 +433,13 @@ export class CommandHandler {
         this.renderer.renderAll(this.currentState, this.myHand);
         break;
       default:
-        console.log(colorize(`Unknown view: ${subcommand}`, "yellow"));
+        console.log(colorize(`Visualização desconhecida: ${subcommand}`, "yellow"));
     }
   }
 
   private cmdFollow(args: string[]): void {
     if (args.length === 0) {
-      console.log(colorize("Usage: follow [table|feed]", "yellow"));
+      console.log(colorize("Uso: follow [table|feed]", "yellow"));
       return;
     }
 
@@ -439,7 +447,7 @@ export class CommandHandler {
     if (mode === "table" || mode === "feed") {
       this.renderer.setFollowMode(mode);
     } else {
-      console.log(colorize("Usage: follow [table|feed]", "yellow"));
+      console.log(colorize("Uso: follow [table|feed]", "yellow"));
     }
   }
 }

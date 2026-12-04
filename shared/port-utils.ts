@@ -23,7 +23,7 @@ export async function findAvailablePort(
   }
 
   throw new Error(
-    `Could not find available port in range ${basePort}-${basePort + maxAttempts - 1}`
+    `Nenhuma porta disponível no intervalo ${basePort}-${basePort + maxAttempts - 1}`
   );
 }
 

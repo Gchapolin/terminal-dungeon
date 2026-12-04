@@ -27,19 +27,19 @@ export class ClientDiscovery {
         const beacon = JSON.parse(msg.toString()) as BeaconMessage;
         this.handleBeacon(beacon, rinfo.address);
       } catch (err) {
-        console.log(`[Discovery] Received non-JSON message from ${rinfo.address}:${rinfo.port}`);
+        console.log(`[Descoberta] Mensagem não JSON recebida de ${rinfo.address}:${rinfo.port}`);
       }
     });
 
     this.socket.on("error", (err) => {
-      console.error(`[Discovery] Socket error:`, err);
+      console.error(`[Descoberta] Erro no socket:`, err);
     });
   }
 
   start(): Promise<void> {
     return new Promise((resolve, reject) => {
       this.socket.on("error", (err) => {
-        console.error(`[Discovery] Failed to bind to UDP port ${UDP_PORT}:`, err.message);
+        console.error(`[Descoberta] Falha ao abrir a porta UDP ${UDP_PORT}:`, err.message);
         reject(err);
       });
 
@@ -49,7 +49,7 @@ export class ClientDiscovery {
         address: "0.0.0.0",
         exclusive: false,
       }, () => {
-        console.log(`[Discovery] Listening for lobbies on UDP port ${UDP_PORT}...`);
+        console.log(`[Descoberta] Procurando salas na porta UDP ${UDP_PORT}...`);
         this.expirationInterval = setInterval(() => this.expireLobbies(), 3000);
 
         // Start PowerShell receiver if in WSL
@@ -96,7 +96,7 @@ export class ClientDiscovery {
 
       // Only log when discovering a NEW lobby
       if (isNew) {
-        console.log(`[Discovery] Found lobby: ${beacon.code} @ ${beacon.host}:${beacon.port}`);
+        console.log(`[Descoberta] Sala encontrada: ${beacon.code} @ ${beacon.host}:${beacon.port}`);
       }
     }
   }

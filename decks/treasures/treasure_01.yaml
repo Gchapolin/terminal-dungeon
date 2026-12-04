@@ -1,100 +1,103 @@
 deck:
   kind: treasures
   id: treasure_01
-  name: "Classic Treasures"
+  name: "Tesouros Clássicos"
   version: 1
-  language: "en"
+  language: "pt-BR"
   cards:
     # ========== TIER 1 ITEMS ==========
     - id: T001
       tier: 1
       type: item
-      name: "Dagger +2"
+      name: "Adaga +2"
       bonus: 2
-      text: "A small but sharp blade."
+      text: "Uma lâmina pequena, mas afiada."
       repeat: 2
 
     - id: T002
       tier: 1
       type: item
-      name: "Shortsword +3"
+      name: "Espada Curta +3"
       bonus: 3
-      text: "Standard adventurer's weapon."
+      text: "A arma padrão de todo aventureiro."
       repeat: 2
 
     - id: T003
       tier: 1
       type: item
-      name: "Leather Armor +1"
+      name: "Armadura de Couro +1"
       bonus: 1
-      text: "Basic protection."
+      text: "Proteção básica."
       repeat: 2
 
     - id: T004
       tier: 1
       type: item
-      name: "Wooden Shield +2"
+      name: "Escudo de Madeira +2"
       bonus: 2
-      text: "Blocks some hits."
+      text: "Bloqueia alguns golpes."
 
     - id: T005
       tier: 1
       type: item
-      name: "Iron Helmet +1"
+      name: "Elmo de Ferro +1"
       bonus: 1
-      text: "Protects your noggin."
+      text: "Protege o seu coco."
 
     - id: T006
       tier: 1
       type: item
-      name: "Boots of Speed +1"
+      name: "Botas da Velocidade +1"
       bonus: 1
-      text: "Run faster, fight better."
+      text: "Corra mais rápido, lute melhor."
 
     - id: T007
       tier: 1
       type: item
-      name: "Ring of Strength +1"
+      name: "Anel da Força +1"
       bonus: 1
-      text: "Feels powerful."
+      text: "Dá uma sensação de poder."
       repeat: 2
 
     - id: T008
       tier: 1
       type: item
-      name: "Cloak +1"
+      name: "Capa +1"
       bonus: 1
-      text: "Stylish and protective."
+      text: "Estilosa e protetora."
 
     # ========== TIER 1 INSTANT CARDS ==========
     - id: T020
       tier: 1
       type: inst
-      name: "Healing Potion +2"
-      effect: "Use in combat: +2 to your side."
-      text: "Tastes like cherry."
+      name: "Poção de Cura +2"
+      effect: "Use em combate: +2 para o lado que enfrenta o Monstro."
+      bonus: 2
+      text: "Tem gosto de cereja."
       repeat: 2
 
     - id: T021
       tier: 1
       type: inst
-      name: "Fire Scroll +3"
-      effect: "Use in combat: +3 to your side."
-      text: "Burn, baby, burn!"
+      name: "Pergaminho de Fogo +3"
+      effect: "Use em combate: +3 para o lado que enfrenta o Monstro."
+      bonus: 3
+      text: "Fogo neles!"
 
     - id: T022
       tier: 1
       type: inst
-      name: "Grease Trap"
-      effect: "Use in combat: Monster gets -2."
-      text: "Slippery when wet."
+      name: "Armadilha de Graxa"
+      effect: "Use em combate: o Monstro recebe -2 (máx. 1 modificador por Monstro)."
+      monster: -2
+      text: "Cuidado: piso escorregadio."
 
     # ========== TIER 1 LEVEL UP CARDS ==========
     - id: T030
       tier: 1
       type: levelup
-      name: "Go Up a Level"
-      effect: "+1 Level (max 1 per turn)."
+      name: "Suba um Nível"
+      effect: "+1 Nível (máx. 1 por turno)."
       text: "Ding!"
       repeat: 3
 
@@ -102,184 +105,192 @@ deck:
     - id: T100
       tier: 2
       type: item
-      name: "Longsword +4"
+      name: "Espada Longa +4"
       bonus: 4
-      text: "A finely crafted blade."
+      text: "Uma lâmina finamente forjada."
       repeat: 2
 
     - id: T101
       tier: 2
       type: item
-      name: "Battleaxe +5"
+      name: "Machado de Batalha +5"
       bonus: 5
-      text: "Heavy and devastating."
+      text: "Pesado e devastador."
 
     - id: T102
       tier: 2
       type: item
-      name: "Chainmail +3"
+      name: "Cota de Malha +3"
       bonus: 3
-      text: "Solid metal protection."
+      text: "Proteção de metal maciço."
 
     - id: T103
       tier: 2
       type: item
-      name: "Steel Shield +4"
+      name: "Escudo de Aço +4"
       bonus: 4
-      text: "Deflects serious damage."
+      text: "Desvia danos sérios."
 
     - id: T104
       tier: 2
       type: item
-      name: "Enchanted Helmet +3"
+      name: "Elmo Encantado +3"
       bonus: 3
-      text: "Glows with magic."
+      text: "Brilha de tanta magia."
 
     - id: T105
       tier: 2
       type: item
-      name: "Boots of Kicking +3"
+      name: "Botas do Chute +3"
       bonus: 3
-      text: "For when you need to kick butt."
+      text: "Para quando é hora de distribuir chutes."
 
     - id: T106
       tier: 2
       type: item
-      name: "Ring of Power +2"
+      name: "Anel do Poder +2"
       bonus: 2
-      text: "Not THE ring, but still good."
+      text: "Não é O anel, mas ainda é bom."
       repeat: 2
 
     - id: T107
       tier: 2
       type: item
-      name: "Gauntlets of Strength +3"
+      name: "Manoplas da Força +3"
       bonus: 3
-      text: "Crushing grip included."
+      text: "Aperto esmagador incluso."
 
     # ========== TIER 2 INSTANT CARDS ==========
     - id: T120
       tier: 2
       type: inst
-      name: "Super Potion +4"
-      effect: "Use in combat: +4 to your side."
-      text: "Feels great!"
+      name: "Superpoção +4"
+      effect: "Use em combate: +4 para o lado que enfrenta o Monstro."
+      bonus: 4
+      text: "Que sensação ótima!"
 
     - id: T121
       tier: 2
       type: inst
-      name: "Lightning Bolt +5"
-      effect: "Use in combat: +5 to your side."
-      text: "Shocking!"
+      name: "Relâmpago +5"
+      effect: "Use em combate: +5 para o lado que enfrenta o Monstro."
+      bonus: 5
+      text: "Chocante!"
 
     - id: T122
       tier: 2
       type: inst
-      name: "Confusion Hex"
-      effect: "Use in combat: Monster gets -4."
-      text: "The monster forgets how to fight."
+      name: "Feitiço da Confusão"
+      effect: "Use em combate: o Monstro recebe -4 (máx. 1 modificador por Monstro)."
+      monster: -4
+      text: "O monstro esquece como se luta."
 
     - id: T123
       tier: 2
       type: inst
-      name: "Teleport Escape"
-      effect: "Auto-escape from any fight (counts as successful flee)."
-      text: "Beam me up, Scotty!"
+      name: "Fuga por Teleporte"
+      effect: "Use em combate: o atacante escapa do combate."
+      escape: true
+      text: "Me teleporta, Scotty!"
 
     # ========== TIER 2 LEVEL UP CARDS ==========
     - id: T130
       tier: 2
       type: levelup
-      name: "Go Up a Level"
-      effect: "+1 Level (max 1 per turn)."
-      text: "You're getting stronger!"
+      name: "Suba um Nível"
+      effect: "+1 Nível (máx. 1 por turno)."
+      text: "Você está ficando mais forte!"
       repeat: 2
 
     # ========== TIER 3 ITEMS ==========
     - id: T200
       tier: 3
       type: item
-      name: "Legendary Sword +7"
+      name: "Espada Lendária +7"
       bonus: 7
-      text: "Only the worthy can wield it."
+      text: "Só os dignos podem empunhá-la."
 
     - id: T201
       tier: 3
       type: item
-      name: "Dragon Slayer +8"
+      name: "Mata-Dragões +8"
       bonus: 8
-      text: "Forged to kill dragons."
+      text: "Forjada para matar dragões."
 
     - id: T202
       tier: 3
       type: item
-      name: "Plate Armor +5"
+      name: "Armadura de Placas +5"
       bonus: 5
-      text: "The finest protection money can buy."
+      text: "A melhor proteção que o dinheiro pode comprar."
 
     - id: T203
       tier: 3
       type: item
-      name: "Tower Shield +6"
+      name: "Escudo de Torre +6"
       bonus: 6
-      text: "A walking fortress."
+      text: "Uma fortaleza ambulante."
 
     - id: T204
       tier: 3
       type: item
-      name: "Crown of Kings +4"
+      name: "Coroa dos Reis +4"
       bonus: 4
-      text: "Leadership and power."
+      text: "Liderança e poder."
 
     - id: T205
       tier: 3
       type: item
-      name: "Boots of Levitation +4"
+      name: "Botas da Levitação +4"
       bonus: 4
-      text: "Walk on air."
+      text: "Ande no ar."
 
     - id: T206
       tier: 3
       type: item
-      name: "Amulet of Invincibility +5"
+      name: "Amuleto da Invencibilidade +5"
       bonus: 5
-      text: "Makes you nearly unstoppable."
+      text: "Deixa você quase imparável."
 
     # ========== TIER 3 INSTANT CARDS ==========
     - id: T220
       tier: 3
       type: inst
-      name: "Mega Potion +6"
-      effect: "Use in combat: +6 to your side."
-      text: "Ultimate healing!"
+      name: "Megapoção +6"
+      effect: "Use em combate: +6 para o lado que enfrenta o Monstro."
+      bonus: 6
+      text: "A cura definitiva!"
 
     - id: T221
       tier: 3
       type: inst
-      name: "Meteor Strike +8"
-      effect: "Use in combat: +8 to your side."
-      text: "From the heavens!"
+      name: "Impacto de Meteoro +8"
+      effect: "Use em combate: +8 para o lado que enfrenta o Monstro."
+      bonus: 8
+      text: "Direto dos céus!"
 
     - id: T222
       tier: 3
       type: inst
-      name: "Banishment"
-      effect: "Use in combat: Monster gets -6."
-      text: "Begone, foul creature!"
+      name: "Banimento"
+      effect: "Use em combate: o Monstro recebe -6 (máx. 1 modificador por Monstro)."
+      monster: -6
+      text: "Some daqui, criatura imunda!"
 
     - id: T223
       tier: 3
       type: inst
-      name: "Divine Shield"
-      effect: "Auto-win any fight (monster must be level 12 or lower)."
-      text: "Nothing can touch you!"
+      name: "Escudo Divino"
+      effect: "Use em combate: o atacante vence um Monstro de Nível 12 ou menor."
+      winUpTo: 12
+      text: "Nada pode tocar em você!"
 
     # ========== TIER 3 LEVEL UP CARDS ==========
     - id: T230
       tier: 3
       type: levelup
-      name: "Go Up a Level"
-      effect: "+1 Level (max 1 per turn)."
-      text: "Almost at max level!"
+      name: "Suba um Nível"
+      effect: "+1 Nível (máx. 1 por turno)."
+      text: "Quase no nível máximo!"
       repeat: 2
 

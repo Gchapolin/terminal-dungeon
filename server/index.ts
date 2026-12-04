@@ -53,47 +53,47 @@ class ServerHost {
     // Handle Ctrl+C (SIGINT)
     process.on("SIGINT", () => {
       console.log(); // New line after ^C
-      console.log(colorize("\nReceived SIGINT (Ctrl+C)", "yellow"));
+      console.log(colorize("\nSIGINT recebido (Ctrl+C)", "yellow"));
       this.shutdown();
       process.exit(0);
     });
 
     // Handle kill/terminate signals (SIGTERM)
     process.on("SIGTERM", () => {
-      console.log(colorize("\nReceived SIGTERM", "yellow"));
+      console.log(colorize("\nSIGTERM recebido", "yellow"));
       this.shutdown();
       process.exit(0);
     });
 
     // Handle uncaught exceptions
     process.on("uncaughtException", (err) => {
-      logger.error("Uncaught exception:", err);
+      logger.error("Exceção não tratada:", err);
       this.shutdown();
       process.exit(1);
     });
   }
 
   private loadDecks(): void {
-    logger.info("Loading decks...");
+    logger.info("Carregando baralhos...");
     this.doorDecks = loadDecksFromDir("./decks/doors", "doors");
     this.treasureDecks = loadDecksFromDir("./decks/treasures", "treasures");
     logger.info(
-      `Loaded ${this.doorDecks.size} door decks, ${this.treasureDecks.size} treasure decks`
+      `Baralhos carregados: ${this.doorDecks.size} de Porta, ${this.treasureDecks.size} de Tesouro`
     );
   }
 
   private setupCommands(): void {
-    console.log(colorize("\n=== Terminal Dungeon Server ===\n", "cyan"));
-    console.log("Commands:");
-    console.log("  create <name>           - Create a lobby");
-    console.log("  list-decks              - List available decks");
-    console.log("  show-decks              - Show selected decks");
-    console.log("  add-deck <kind> <id>    - Add deck to selection");
-    console.log("  remove-deck <kind> <id> - Remove deck from selection");
-    console.log("  clear-decks <kind>      - Clear all decks of a kind");
-    console.log("  start                   - Start the game");
-    console.log("  status                  - Show lobby status");
-    console.log("  quit                    - Stop server");
+    console.log(colorize("\n=== Terminal Dungeon - Servidor ===\n", "cyan"));
+    console.log("Comandos:");
+    console.log("  create <nome>           - Cria uma sala");
+    console.log("  list-decks              - Lista os baralhos disponíveis");
+    console.log("  show-decks              - Mostra os baralhos selecionados");
+    console.log("  add-deck <tipo> <id>    - Adiciona um baralho à seleção");
+    console.log("  remove-deck <tipo> <id> - Remove um baralho da seleção");
+    console.log("  clear-decks <tipo>      - Remove todos os baralhos de um tipo");
+    console.log("  start                   - Inicia o jogo");
+    console.log("  status                  - Mostra o status da sala");
+    console.log("  quit                    - Encerra o servidor");
     console.log();
 
     this.rl.prompt();
@@ -150,26 +150,26 @@ class ServerHost {
           process.exit(0);
           break;
         default:
-          console.log(colorize(`Unknown command: ${command}`, "red"));
+          console.log(colorize(`Comando desconhecido: ${command}`, "red"));
       }
     } catch (err) {
-      console.log(colorize(`Error: ${(err as Error).message}`, "red"));
+      console.log(colorize(`Erro: ${(err as Error).message}`, "red"));
     }
   }
 
   private async cmdCreate(name: string): Promise<void> {
     if (this.lobby) {
-      console.log(colorize("Lobby already exists.", "yellow"));
+      console.log(colorize("A sala já existe.", "yellow"));
       return;
     }
 
     if (!name) {
-      console.log(colorize("Usage: create <name>", "yellow"));
+      console.log(colorize("Uso: create <nome>", "yellow"));
       return;
     }
 
     // Prompt for password
-    const password = await this.prompt("Set lobby password: ");
+    const password = await this.prompt("Defina a senha da sala: ");
     const passwordHash = await hashPassword(password);
 
     const lobbyId = generateLobbyId();
@@ -179,9 +179,9 @@ class ServerHost {
     this.lobby = new Lobby(lobbyId, code, hostId, name, passwordHash);
 
     // Find available TCP port (try base port first, then search)
-    console.log(colorize("Finding available port...", "dim"));
+    console.log(colorize("Procurando uma porta disponível...", "dim"));
     const port = await findAvailablePortSmart(TCP_BASE_PORT);
-    console.log(colorize(`Using port ${port}`, "dim"));
+    console.log(colorize(`Usando a porta ${port}`, "dim"));
 
     // Start TCP server
     this.server = new GameServer(port);
@@ -204,64 +204,64 @@ class ServerHost {
     });
     this.beacon.start();
 
-    console.log(colorize(`\n✓ Lobby created!`, "green"));
-    console.log(`  Code: ${colorize(code, "bright")}`);
-    console.log(`  Lobby ID: ${lobbyId}`);
-    console.log(`  Port: ${port}`);
+    console.log(colorize(`\n✓ Sala criada!`, "green"));
+    console.log(`  Código: ${colorize(code, "bright")}`);
+    console.log(`  ID da sala: ${lobbyId}`);
+    console.log(`  Porta: ${port}`);
 
     // Show IP information based on environment
     if (netInfo.isWSL) {
-      console.log(colorize("\n⚠️  WSL DETECTED - LAN Setup Required!", "yellow"));
-      console.log(`  WSL Internal IP: ${colorize(netInfo.wslInternalIP || "unknown", "dim")}`);
+      console.log(colorize("\nAtenção: WSL DETECTADO - é preciso configurar a rede local (LAN)!", "yellow"));
+      console.log(`  IP interno do WSL: ${colorize(netInfo.wslInternalIP || "desconhecido", "dim")}`);
 
       if (netInfo.windowsHostIP) {
-        console.log(`  Windows Host IP: ${colorize(netInfo.windowsHostIP, "bright")} ${colorize("(auto-detected ✓)", "green")}`);
+        console.log(`  IP do Windows: ${colorize(netInfo.windowsHostIP, "bright")} ${colorize("(detectado automaticamente ✓)", "green")}`);
         console.log();
-        console.log(colorize("📋 Clients should connect to:", "cyan"));
+        console.log(colorize("Os jogadores devem se conectar com:", "cyan"));
         console.log(`   ${colorize(`connect ${netInfo.windowsHostIP} ${port}`, "green")}`);
         console.log();
-        console.log(colorize("⚙️  Port forwarding required:", "yellow"));
+        console.log(colorize("Redirecionamento de porta necessário:", "yellow"));
         if (netInfo.wslInternalIP) {
           const cmd = getPortForwardCommand(netInfo.wslInternalIP, port);
-          console.log(colorize("   Run in PowerShell as Administrator:", "dim"));
+          console.log(colorize("   Execute no PowerShell como Administrador:", "dim"));
           console.log(`   ${colorize(cmd.powershell, "bright")}`);
           console.log();
-          console.log(colorize("   And allow firewall:", "dim"));
+          console.log(colorize("   E libere a porta no firewall:", "dim"));
           console.log(`   ${colorize(`netsh advfirewall firewall add rule name="Terminal Dungeon" dir=in action=allow protocol=TCP localport=${port}`, "bright")}`);
         }
       } else {
-        console.log(colorize("   ⚠️  Could not auto-detect Windows IP", "yellow"));
+        console.log(colorize("   Atenção: não foi possível detectar o IP do Windows", "yellow"));
         console.log();
-        console.log(colorize("📋 Step 1: Find your Windows IP address", "cyan"));
-        console.log(colorize("   Run in Windows PowerShell:", "dim"));
+        console.log(colorize("Passo 1: descubra o endereço IP do Windows", "cyan"));
+        console.log(colorize("   Execute no PowerShell do Windows:", "dim"));
         console.log(`   ${colorize("ipconfig", "bright")}`);
-        console.log(colorize("   Look for 'IPv4 Address' under your network adapter", "dim"));
+        console.log(colorize("   Procure 'Endereço IPv4' (ou 'IPv4 Address') no seu adaptador de rede", "dim"));
         console.log();
-        console.log(colorize("📋 Step 2: Configure port forwarding", "cyan"));
+        console.log(colorize("Passo 2: configure o redirecionamento de porta", "cyan"));
         if (netInfo.wslInternalIP) {
           const cmd = getPortForwardCommand(netInfo.wslInternalIP, port);
-          console.log(colorize("   Run in PowerShell as Administrator:", "dim"));
+          console.log(colorize("   Execute no PowerShell como Administrador:", "dim"));
           console.log(`   ${colorize(cmd.powershell, "bright")}`);
         }
         console.log();
-        console.log(colorize("📋 Step 3: Allow firewall", "cyan"));
-        console.log(colorize("   Run in PowerShell as Administrator:", "dim"));
+        console.log(colorize("Passo 3: libere a porta no firewall", "cyan"));
+        console.log(colorize("   Execute no PowerShell como Administrador:", "dim"));
         console.log(`   ${colorize(`netsh advfirewall firewall add rule name="Terminal Dungeon" dir=in action=allow protocol=TCP localport=${port}`, "bright")}`);
       }
       console.log();
-      console.log(colorize("💡 EASIER: Run server in Windows PowerShell instead", "cyan"));
-      console.log(colorize("   cd C:\\path\\to\\terminal-dungeon", "dim"));
+      console.log(colorize("MAIS FÁCIL: rode o servidor direto no PowerShell do Windows", "cyan"));
+      console.log(colorize("   cd C:\\caminho\\para\\terminal-dungeon", "dim"));
       console.log(colorize("   npm run server", "dim"));
-      console.log(colorize("   (No port forwarding needed!)", "dim"));
+      console.log(colorize("   (Sem precisar redirecionar portas!)", "dim"));
     } else {
-      console.log(`  Server IP: ${colorize(netInfo.recommendedIP, "bright")}`);
+      console.log(`  IP do servidor: ${colorize(netInfo.recommendedIP, "bright")}`);
     }
     console.log();
   }
 
   private async cmdStart(): Promise<void> {
     if (!this.lobby) {
-      console.log(colorize("No lobby created.", "yellow"));
+      console.log(colorize("Nenhuma sala criada.", "yellow"));
       return;
     }
 
@@ -271,7 +271,7 @@ class ServerHost {
     if (realPlayerCount < 1 || realPlayerCount > 6) {
       console.log(
         colorize(
-          `Cannot start. Need 1-6 players. Currently: ${realPlayerCount} (excluding host)`,
+          `Não é possível iniciar. São necessários de 1 a 6 jogadores. Agora: ${realPlayerCount} (sem contar o anfitrião)`,
           "yellow"
         )
       );
@@ -283,7 +283,7 @@ class ServerHost {
     for (const deckId of this.lobby.selectedDecks.doors) {
       const deck = this.doorDecks.get(deckId);
       if (!deck) {
-        console.log(colorize(`Door deck '${deckId}' not found.`, "red"));
+        console.log(colorize(`Baralho de Porta '${deckId}' não encontrado.`, "red"));
         return;
       }
       selectedDoorDecks.push(deck);
@@ -293,7 +293,7 @@ class ServerHost {
     for (const deckId of this.lobby.selectedDecks.treasures) {
       const deck = this.treasureDecks.get(deckId);
       if (!deck) {
-        console.log(colorize(`Treasure deck '${deckId}' not found.`, "red"));
+        console.log(colorize(`Baralho de Tesouro '${deckId}' não encontrado.`, "red"));
         return;
       }
       selectedTreasureDecks.push(deck);
@@ -323,9 +323,9 @@ class ServerHost {
     this.lobby.inGame = true;
     this.beacon?.updateStatus("IN_GAME");
 
-    console.log(colorize("\n✓ Game started!", "green"));
-    console.log(`Players: ${playerIds.length}`);
-    console.log(`First turn: ${playerNames.get(playerIds[0])}`);
+    console.log(colorize("\n✓ Jogo iniciado!", "green"));
+    console.log(`Jogadores: ${playerIds.length}`);
+    console.log(`Primeiro turno: ${playerNames.get(playerIds[0])}`);
     console.log();
 
     // Broadcast WELCOME to all clients (excluding p0 host)
@@ -356,41 +356,41 @@ class ServerHost {
 
   private cmdStatus(): void {
     if (!this.lobby) {
-      console.log(colorize("No lobby created.", "yellow"));
+      console.log(colorize("Nenhuma sala criada.", "yellow"));
       return;
     }
 
-    console.log(colorize("\n=== Lobby Status ===", "cyan"));
-    console.log(`Code: ${this.lobby.code}`);
-    console.log(`Players: ${this.lobby.players.size}/${this.lobby.maxPlayers}`);
+    console.log(colorize("\n=== Status da sala ===", "cyan"));
+    console.log(`Código: ${this.lobby.code}`);
+    console.log(`Jogadores: ${this.lobby.players.size}/${this.lobby.maxPlayers}`);
     for (const player of this.lobby.players.values()) {
       console.log(`  - ${player.name} (${player.id})`);
     }
-    console.log(`In Game: ${this.lobby.inGame ? "Yes" : "No"}`);
+    console.log(`Em jogo: ${this.lobby.inGame ? "Sim" : "Não"}`);
     console.log();
   }
 
   private cmdListDecks(): void {
-    console.log(colorize("\n=== Available Decks ===", "cyan"));
+    console.log(colorize("\n=== Baralhos disponíveis ===", "cyan"));
 
-    console.log(colorize("\nDoor Decks:", "bright"));
+    console.log(colorize("\nBaralhos de Porta:", "bright"));
     if (this.doorDecks.size === 0) {
-      console.log("  No door decks loaded.");
+      console.log("  Nenhum baralho de Porta carregado.");
     } else {
       for (const [id, deck] of this.doorDecks) {
         console.log(
-          `  ${colorize(id, "bright")} - ${deck.definition.name} (${deck.cards.length} cards)`
+          `  ${colorize(id, "bright")} - ${deck.definition.name} (${deck.cards.length} cartas)`
         );
       }
     }
 
-    console.log(colorize("\nTreasure Decks:", "bright"));
+    console.log(colorize("\nBaralhos de Tesouro:", "bright"));
     if (this.treasureDecks.size === 0) {
-      console.log("  No treasure decks loaded.");
+      console.log("  Nenhum baralho de Tesouro carregado.");
     } else {
       for (const [id, deck] of this.treasureDecks) {
         console.log(
-          `  ${colorize(id, "bright")} - ${deck.definition.name} (${deck.cards.length} cards)`
+          `  ${colorize(id, "bright")} - ${deck.definition.name} (${deck.cards.length} cartas)`
         );
       }
     }
@@ -399,30 +399,30 @@ class ServerHost {
 
   private cmdShowDecks(): void {
     if (!this.lobby) {
-      console.log(colorize("No lobby created.", "yellow"));
+      console.log(colorize("Nenhuma sala criada.", "yellow"));
       return;
     }
 
-    console.log(colorize("\n=== Selected Decks ===", "cyan"));
+    console.log(colorize("\n=== Baralhos selecionados ===", "cyan"));
 
-    console.log(colorize("\nDoors:", "bright"));
+    console.log(colorize("\nPortas:", "bright"));
     if (this.lobby.selectedDecks.doors.length === 0) {
-      console.log("  None selected");
+      console.log("  Nenhum selecionado");
     } else {
       for (const deckId of this.lobby.selectedDecks.doors) {
         const deck = this.doorDecks.get(deckId);
-        const name = deck ? deck.definition.name : "Unknown";
+        const name = deck ? deck.definition.name : "Desconhecido";
         console.log(`  ${colorize(deckId, "green")} - ${name}`);
       }
     }
 
-    console.log(colorize("\nTreasures:", "bright"));
+    console.log(colorize("\nTesouros:", "bright"));
     if (this.lobby.selectedDecks.treasures.length === 0) {
-      console.log("  None selected");
+      console.log("  Nenhum selecionado");
     } else {
       for (const deckId of this.lobby.selectedDecks.treasures) {
         const deck = this.treasureDecks.get(deckId);
-        const name = deck ? deck.definition.name : "Unknown";
+        const name = deck ? deck.definition.name : "Desconhecido";
         console.log(`  ${colorize(deckId, "green")} - ${name}`);
       }
     }
@@ -431,25 +431,25 @@ class ServerHost {
 
   private cmdAddDeck(kind?: string, deckId?: string): void {
     if (!this.lobby) {
-      console.log(colorize("No lobby created.", "yellow"));
+      console.log(colorize("Nenhuma sala criada.", "yellow"));
       return;
     }
 
     if (this.lobby.inGame) {
       console.log(
-        colorize("Cannot modify decks after game has started.", "yellow")
+        colorize("Não é possível alterar os baralhos depois que o jogo começou.", "yellow")
       );
       return;
     }
 
     if (!kind || !deckId) {
-      console.log(colorize("Usage: add-deck <doors|treasures> <deckId>", "yellow"));
+      console.log(colorize("Uso: add-deck <doors|treasures> <id-do-baralho>", "yellow"));
       return;
     }
 
     if (kind !== "doors" && kind !== "treasures") {
       console.log(
-        colorize("Kind must be 'doors' or 'treasures'.", "yellow")
+        colorize("O tipo deve ser 'doors' ou 'treasures'.", "yellow")
       );
       return;
     }
@@ -457,73 +457,73 @@ class ServerHost {
     // Check if deck exists
     const decks = kind === "doors" ? this.doorDecks : this.treasureDecks;
     if (!decks.has(deckId)) {
-      console.log(colorize(`Deck '${deckId}' not found.`, "red"));
-      console.log(`Use 'list-decks' to see available decks.`);
+      console.log(colorize(`Baralho '${deckId}' não encontrado.`, "red"));
+      console.log(`Use 'list-decks' para ver os baralhos disponíveis.`);
       return;
     }
 
     this.lobby.addDeck(kind, deckId);
-    console.log(colorize(`✓ Added ${kind} deck: ${deckId}`, "green"));
+    console.log(colorize(`✓ Baralho adicionado (${kind}): ${deckId}`, "green"));
   }
 
   private cmdRemoveDeck(kind?: string, deckId?: string): void {
     if (!this.lobby) {
-      console.log(colorize("No lobby created.", "yellow"));
+      console.log(colorize("Nenhuma sala criada.", "yellow"));
       return;
     }
 
     if (this.lobby.inGame) {
       console.log(
-        colorize("Cannot modify decks after game has started.", "yellow")
+        colorize("Não é possível alterar os baralhos depois que o jogo começou.", "yellow")
       );
       return;
     }
 
     if (!kind || !deckId) {
       console.log(
-        colorize("Usage: remove-deck <doors|treasures> <deckId>", "yellow")
+        colorize("Uso: remove-deck <doors|treasures> <id-do-baralho>", "yellow")
       );
       return;
     }
 
     if (kind !== "doors" && kind !== "treasures") {
       console.log(
-        colorize("Kind must be 'doors' or 'treasures'.", "yellow")
+        colorize("O tipo deve ser 'doors' ou 'treasures'.", "yellow")
       );
       return;
     }
 
     this.lobby.removeDeck(kind, deckId);
-    console.log(colorize(`✓ Removed ${kind} deck: ${deckId}`, "green"));
+    console.log(colorize(`✓ Baralho removido (${kind}): ${deckId}`, "green"));
   }
 
   private cmdClearDecks(kind?: string): void {
     if (!this.lobby) {
-      console.log(colorize("No lobby created.", "yellow"));
+      console.log(colorize("Nenhuma sala criada.", "yellow"));
       return;
     }
 
     if (this.lobby.inGame) {
       console.log(
-        colorize("Cannot modify decks after game has started.", "yellow")
+        colorize("Não é possível alterar os baralhos depois que o jogo começou.", "yellow")
       );
       return;
     }
 
     if (!kind) {
-      console.log(colorize("Usage: clear-decks <doors|treasures>", "yellow"));
+      console.log(colorize("Uso: clear-decks <doors|treasures>", "yellow"));
       return;
     }
 
     if (kind !== "doors" && kind !== "treasures") {
       console.log(
-        colorize("Kind must be 'doors' or 'treasures'.", "yellow")
+        colorize("O tipo deve ser 'doors' ou 'treasures'.", "yellow")
       );
       return;
     }
 
     this.lobby.clearDecks(kind);
-    console.log(colorize(`✓ Cleared all ${kind} decks`, "green"));
+    console.log(colorize(`✓ Todos os baralhos removidos (${kind})`, "green"));
   }
 
   private async handleJoin(
@@ -534,12 +534,12 @@ class ServerHost {
   ): Promise<{ success: boolean; playerId?: string; error?: string; sessionToken?: string }> {
     // Check if lobby exists
     if (!this.lobby) {
-      return { success: false, error: "Lobby does not exist" };
+      return { success: false, error: "A sala não existe" };
     }
 
     // Verify lobby ID
     if (this.lobby.lobbyId !== lobbyId) {
-      return { success: false, error: "Invalid lobby ID" };
+      return { success: false, error: "ID de sala inválido" };
     }
 
     // Check if player with same name already exists
@@ -559,12 +559,12 @@ class ServerHost {
       
       if (isConnected) {
         // Player is still connected - reject duplicate name
-        return { success: false, error: "A player with this name is already in the lobby" };
+        return { success: false, error: "Já existe um jogador com esse nome na sala" };
       }
       
       // Player is disconnected - reuse their ID (replace ghost player)
       playerId = existingPlayerId;
-      logger.info(`Player ${name} rejoining as ${playerId} (replacing disconnected player)`);
+      logger.info(`Jogador ${name} voltando como ${playerId} (substitui o jogador desconectado)`);
     } else {
       // New player - generate new ID
       playerId = `p${this.lobby.players.size}`;
@@ -574,7 +574,7 @@ class ServerHost {
     try {
       const passwordValid = await this.lobby.verifyPassword(password, playerId);
       if (!passwordValid) {
-        return { success: false, error: "Incorrect password" };
+        return { success: false, error: "Senha incorreta" };
       }
     } catch (err) {
       return { success: false, error: (err as Error).message };
@@ -584,12 +584,12 @@ class ServerHost {
     if (!existingPlayerId) {
       const added = this.lobby.addPlayer(playerId, name);
       if (!added) {
-        return { success: false, error: "Lobby is full or game already started" };
+        return { success: false, error: "A sala está cheia ou o jogo já começou" };
       }
-      logger.info(`Player ${name} (${playerId}) joined lobby ${this.lobby.code}`);
+      logger.info(`Jogador ${name} (${playerId}) entrou na sala ${this.lobby.code}`);
     } else {
       // Player already exists, just update the name (in case it changed)
-      logger.info(`Player ${name} (${playerId}) reconnected to lobby ${this.lobby.code}`);
+      logger.info(`Jogador ${name} (${playerId}) reconectou à sala ${this.lobby.code}`);
     }
 
     // Generate unique session token
@@ -623,8 +623,8 @@ class ServerHost {
         sessionToken,
         state: this.createLobbyState(),
         decks: {
-          doors: { kind: "doors" as const, id: "lobby", name: "Waiting for game...", version: 1, language: "en", cards: [] },
-          treasures: { kind: "treasures" as const, id: "lobby", name: "Waiting for game...", version: 1, language: "en", cards: [] },
+          doors: { kind: "doors" as const, id: "lobby", name: "Aguardando o jogo...", version: 1, language: "en", cards: [] },
+          treasures: { kind: "treasures" as const, id: "lobby", name: "Aguardando o jogo...", version: 1, language: "en", cards: [] },
         },
         manifest: this.lobby.manifest,
       } as WelcomeMessage) + "\n");
@@ -639,20 +639,20 @@ class ServerHost {
   ): Promise<{ success: boolean; playerId?: string; error?: string }> {
     // Check if lobby exists
     if (!this.lobby) {
-      return { success: false, error: "Lobby does not exist" };
+      return { success: false, error: "A sala não existe" };
     }
 
     // Check if server has the disconnected session
     if (!this.server?.hasDisconnectedSession(sessionToken)) {
-      return { success: false, error: "Session not found or expired" };
+      return { success: false, error: "Sessão não encontrada ou expirada" };
     }
 
     const session = this.server.getDisconnectedSession(sessionToken);
     if (!session) {
-      return { success: false, error: "Session not found" };
+      return { success: false, error: "Sessão não encontrada" };
     }
 
-    logger.info(`Player ${session.playerName} (${session.playerId}) rejoining lobby ${this.lobby.code}`);
+    logger.info(`Jogador ${session.playerName} (${session.playerId}) voltando à sala ${this.lobby.code}`);
 
     // Send WELCOME message with restored state
     if (this.game) {
@@ -676,8 +676,8 @@ class ServerHost {
         sessionToken,
         state: this.createLobbyState(),
         decks: {
-          doors: { kind: "doors" as const, id: "lobby", name: "Waiting for game...", version: 1, language: "en", cards: [] },
-          treasures: { kind: "treasures" as const, id: "lobby", name: "Waiting for game...", version: 1, language: "en", cards: [] },
+          doors: { kind: "doors" as const, id: "lobby", name: "Aguardando o jogo...", version: 1, language: "en", cards: [] },
+          treasures: { kind: "treasures" as const, id: "lobby", name: "Aguardando o jogo...", version: 1, language: "en", cards: [] },
         },
         manifest: this.lobby.manifest,
       } as WelcomeMessage) + "\n");
@@ -732,7 +732,7 @@ class ServerHost {
       if (player) {
         this.server?.send(msg.to.replace("@", ""), {
           t: "EVENT",
-          msg: `[Whisper from ${player.name}]: ${msg.msg}`,
+          msg: `[Sussurro de ${player.name}]: ${msg.msg}`,
         });
       }
     } else if (msg.t === "ACTION") {
@@ -744,7 +744,7 @@ class ServerHost {
     if (!this.game) {
       this.server?.send(playerId, {
         t: "ERROR",
-        msg: "Game not started.",
+        msg: "O jogo ainda não começou.",
       });
       return;
     }
@@ -761,7 +761,7 @@ class ServerHost {
     if (!result.success) {
       this.server?.send(playerId, {
         t: "ERROR",
-        msg: result.error || "Action failed.",
+        msg: result.error || "A ação falhou.",
       });
     }
 
@@ -800,7 +800,7 @@ class ServerHost {
   }
 
   private shutdown(): void {
-    console.log(colorize("\nShutting down...", "yellow"));
+    console.log(colorize("\nEncerrando...", "yellow"));
     this.beacon?.stop();
     this.server?.stop();
   }

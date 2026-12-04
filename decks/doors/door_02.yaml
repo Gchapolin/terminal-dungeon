@@ -1,70 +1,71 @@
 deck:
   kind: doors
   id: door_02
-  name: "Undead Horrors"
+  name: "Horrores Mortos-Vivos"
   version: 1
-  language: "en"
+  language: "pt-BR"
   cards:
     # ========== TIER 1 MONSTERS ==========
     - id: D101
       tier: 1
       type: monster
-      name: "Zombie"
+      name: "Zumbi"
       level: 2
       treasures: 1
-      reward: "+1 level"
-      penalty: "Discard 2 cards."
-      text: "Slow but relentless undead."
+      reward: "+1 Nível"
+      penalty: "Descarte 2 cartas."
+      text: "Morto-vivo lento, mas implacável."
       repeat: 2
 
     - id: D102
       tier: 1
       type: monster
-      name: "Skeleton Warrior"
+      name: "Esqueleto Guerreiro"
       level: 3
       treasures: 1
-      reward: "+1 level"
-      penalty: "Lose 1 item."
-      text: "Bones that refuse to rest."
+      reward: "+1 Nível"
+      penalty: "Perca 1 item."
+      text: "Ossos que se recusam a descansar."
       repeat: 2
 
     - id: D103
       tier: 1
       type: curse
-      name: "Curse of Weakness"
-      effect: "Lose 2 levels (minimum 1)."
-      text: "Lose 2 levels (minimum 1)."
+      name: "Maldição da Fraqueza"
+      effect: "-2 Níveis (mínimo 1)."
+      levels: -2
+      text: "Perca 2 Níveis (mínimo 1)."
       repeat: 1
 
     # ========== TIER 2 MONSTERS ==========
     - id: D104
       tier: 2
       type: monster
-      name: "Vampire Spawn"
+      name: "Cria de Vampiro"
       level: 6
       treasures: 2
-      reward: "+2 levels"
-      penalty: "Discard 3 cards."
-      text: "Lesser vampire seeking blood."
+      reward: "+2 Níveis"
+      penalty: "Descarte 3 cartas."
+      text: "Vampiro menor em busca de sangue."
       repeat: 2
 
     - id: D105
       tier: 2
       type: monster
-      name: "Ghoul"
+      name: "Carniçal"
       level: 7
       treasures: 2
-      reward: "+2 levels"
-      penalty: "Lose 1 big item."
-      text: "Flesh-eating horror."
+      reward: "+2 Níveis"
+      penalty: "Perca 1 item grande."
+      text: "Horror devorador de carne."
       repeat: 1
 
     - id: D106
       tier: 2
       type: curse
-      name: "Curse of the Tomb"
-      effect: "All equipped items become cursed."
-      text: "All equipped items become cursed."
+      name: "Maldição da Tumba"
+      effect: "Todos os itens equipados ficam amaldiçoados."
+      text: "Todos os itens equipados ficam amaldiçoados."
       repeat: 1
 
     # ========== TIER 3 MONSTERS ==========
@@ -74,18 +75,18 @@ deck:
       name: "Lich"
       level: 12
       treasures: 3
-      reward: "+3 levels"
-      penalty: "Discard entire hand."
-      text: "Undead wizard of immense power."
+      reward: "+3 Níveis"
+      penalty: "Descarte a mão inteira."
+      text: "Feiticeiro morto-vivo de imenso poder."
       repeat: 1
 
     - id: D108
       tier: 3
       type: monster
-      name: "Death Knight"
+      name: "Cavaleiro da Morte"
       level: 14
       treasures: 4
-      reward: "+3 levels"
-      penalty: "Lose all items."
-      text: "Fallen paladin corrupted by dark magic."
+      reward: "+3 Níveis"
+      penalty: "Perca todos os itens."
+      text: "Paladino caído, corrompido pela magia negra."
       repeat: 1
