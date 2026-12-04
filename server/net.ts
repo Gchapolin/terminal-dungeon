@@ -3,6 +3,7 @@
 // ============================================================================
 
 import * as net from "net";
+import { randomBytes } from "crypto";
 import type {
   ServerMessage,
   ClientMessage,
@@ -11,6 +12,7 @@ import type {
   Player,
 } from "../shared/types.js";
 import { calculatePower } from "../shared/utils.js";
+import { parseClientMessage } from "../shared/schemas.js";
 import pino from "pino";
 
 const logger = pino({ transport: { target: "pino-pretty" } });
@@ -30,6 +32,15 @@ export interface DisconnectedSession {
   disconnectedAt: number;
 }
 
+// Game state as seen by one player: other hands and all deck/discard contents are hidden
+export function playerView(state: GameState, forPlayerId: string): GameState {
+  const players: Record<string, Player> = {};
+  for (const [id, p] of Object.entries(state.players)) {
+    players[id] = id === forPlayerId ? p : { ...p, hand: [] };
+  }
+  return { ...state, players, doorsDeck: [], treasuresDeck: [], doorsDiscard: [], treasuresDiscard: [] };
+}
+
 export class GameServer {
   private server: net.Server;
   private clients: Map<string, ConnectedClient> = new Map();
@@ -40,7 +51,7 @@ export class GameServer {
 
   onMessage?: (playerId: string, message: ClientMessage) => void;
   onDisconnect?: (playerId: string) => void;
-  onJoin?: (socket: net.Socket, lobbyId: string, name: string, password: string) => Promise<{ success: boolean; playerId?: string; error?: string; sessionToken?: string }>;
+  onJoin?: (socket: net.Socket, lobbyId: string, name: string, proof: string, nonce: string) => Promise<{ success: boolean; playerId?: string; error?: string; sessionToken?: string }>;
   onRejoin?: (socket: net.Socket, sessionToken: string) => Promise<{ success: boolean; playerId?: string; error?: string }>;
 
   constructor(port: number) {
@@ -57,7 +68,7 @@ export class GameServer {
       });
 
       this.server.on("error", (err) => {
-        logger.error("Erro no servidor TCP:", err);
+        logger.error({ err }, "Erro no servidor TCP");
         reject(err);
       });
     });
@@ -83,6 +94,10 @@ export class GameServer {
     let buffer = "";
     let clientId: string | null = null;
 
+    // New nonce per connection: JOIN proves the password without sending it
+    const nonce = randomBytes(32).toString("hex");
+    socket.write(JSON.stringify({ t: "CHALLENGE", nonce }) + "\n");
+
     socket.on("data", async (data) => {
       buffer += data.toString();
       const lines = buffer.split("\n");
@@ -92,11 +107,16 @@ export class GameServer {
         if (!line.trim()) continue;
 
         try {
-          const message = JSON.parse(line) as ClientMessage;
+          const message = parseClientMessage(line);
+          if (!message) {
+            logger.warn(`Mensagem inválida de ${address}`);
+            socket.write(JSON.stringify({ t: "ERROR", msg: "Mensagem inválida." }) + "\n");
+            continue;
+          }
 
           if (message.t === "JOIN") {
             if (this.onJoin) {
-              const result = await this.onJoin(socket, message.lobbyId, message.name, message.password);
+              const result = await this.onJoin(socket, message.lobbyId, message.name, message.proof, nonce);
               if (result.success && result.playerId && result.sessionToken) {
                 clientId = result.playerId;
                 this.clients.set(clientId, {
@@ -150,7 +170,7 @@ export class GameServer {
             }
           }
         } catch (err) {
-          logger.error("Falha ao interpretar a mensagem:", err);
+          logger.error({ err }, "Falha ao interpretar a mensagem");
         }
       }
     });
@@ -178,7 +198,7 @@ export class GameServer {
     });
 
     socket.on("error", (err) => {
-      logger.error(`Erro no socket de ${address}:`, err);
+      logger.error({ err }, `Erro no socket de ${address}`);
     });
   }
 

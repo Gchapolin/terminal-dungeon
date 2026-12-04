@@ -4,6 +4,7 @@
 
 import * as net from "net";
 import type { ServerMessage, ClientMessage } from "../shared/types.js";
+import { joinProof } from "../shared/auth.js";
 
 export class GameClient {
   private socket?: net.Socket;
@@ -17,11 +18,12 @@ export class GameClient {
   private sessionToken?: string;
   private lobbyId?: string;
   private playerName?: string;
-  private password?: string;
+  private passwordHash?: string;
   private pingInterval?: NodeJS.Timeout;
 
   onMessage?: (message: ServerMessage) => void;
   onConnect?: () => void;
+  onChallenge?: (nonce: string) => void; // server's first message on each connection
   onDisconnect?: () => void;
 
   constructor(host: string, port: number) {
@@ -67,8 +69,8 @@ export class GameClient {
     return false;
   }
 
-  sendJoin(lobbyId: string, name: string, password: string): void {
-    this.send({ t: "JOIN", lobbyId, name, password });
+  sendJoin(lobbyId: string, name: string, passwordHash: string, nonce: string): void {
+    this.send({ t: "JOIN", lobbyId, name, proof: joinProof(passwordHash, nonce) });
   }
 
   clearSession(): void {
@@ -97,10 +99,10 @@ export class GameClient {
     this.sessionToken = token;
   }
 
-  setConnectionInfo(lobbyId: string, name: string, password: string): void {
+  setConnectionInfo(lobbyId: string, name: string, passwordHash: string): void {
     this.lobbyId = lobbyId;
     this.playerName = name;
-    this.password = password;
+    this.passwordHash = passwordHash;
   }
 
   private handleData(data: Buffer): void {
@@ -113,7 +115,9 @@ export class GameClient {
 
       try {
         const message = JSON.parse(line) as ServerMessage;
-        if (this.onMessage) {
+        if (message.t === "CHALLENGE") {
+          this.onChallenge?.(message.nonce);
+        } else if (this.onMessage) {
           this.onMessage(message);
         }
       } catch (err) {

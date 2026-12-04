@@ -100,8 +100,8 @@ Each lobby binds to a unique TCP port.
 
 1. **Client Discovery:** Listen for UDP beacons
 2. **Join:** Client connects to `host:port` via TCP
-3. **Authenticate:** Send `JOIN` with password
-4. **Welcome:** Server sends `WELCOME` with full state
+3. **Authenticate:** Server sends `CHALLENGE` (nonce); client answers `JOIN` with a proof of the password
+4. **Welcome:** Server sends `WELCOME` with the state as that player may see it (own hand only, no deck or discard contents)
 5. **Game Loop:** Exchange `ACTION`, `STATE`, `EVENT` messages
 6. **Keep-Alive:** Ping/pong every ~10s
 
@@ -135,8 +135,8 @@ Clients filter by `lobbyId` and `code`.
 
 ### Flow
 
-1. Client sends `JOIN` with plaintext password
-2. Server hashes password (SHA-256) and compares
+1. Server sends `CHALLENGE` with a random nonce; client sends `JOIN` with `proof = HMAC-SHA256(SHA-256(password), nonce)` (the password never crosses the wire)
+2. Server computes the same proof from its stored hash and compares in constant time
 3. If match → `WELCOME`
 4. If mismatch → `ERROR` and increment fail counter
 5. After 3 failed attempts → temporary block (5 min)

@@ -2,7 +2,7 @@
 // PowerShell UDP Bridge - Manage PowerShell processes for UDP broadcast
 // ============================================================================
 
-import { spawn, ChildProcess } from "child_process";
+import { spawn, execSync, ChildProcess } from "child_process";
 import * as path from "path";
 import * as readline from "readline";
 import type { BeaconMessage } from "./types.js";
@@ -60,6 +60,11 @@ export class PowerShellBeaconSender {
         console.error(`[Beacon PowerShell ERRO] ${data.toString().trim()}`);
       });
 
+      // spawn() failures (e.g. powershell.exe not found) arrive as 'error', not as an exception
+      this.process.on("error", (err) => {
+        console.error("[Beacon PowerShell] Erro no processo:", err);
+      });
+
       this.process.on("exit", (code) => {
         if (code !== 0) {
           console.error(`[Beacon PowerShell] Processo encerrado com código ${code}`);
@@ -90,7 +95,6 @@ export class PowerShellBeaconSender {
   private convertToWindowsPath(wslPath: string): string {
     try {
       // Use wslpath command to convert
-      const { execSync } = require("child_process");
       const windowsPath = execSync(`wslpath -w "${wslPath}"`, { encoding: "utf8" }).trim();
       return windowsPath;
     } catch {
@@ -167,6 +171,10 @@ export class PowerShellBeaconReceiver {
         console.error(`[Receptor PowerShell ERRO] ${data.toString().trim()}`);
       });
 
+      this.process.on("error", (err) => {
+        console.error("[Receptor PowerShell] Erro no processo:", err);
+      });
+
       this.process.on("exit", (code) => {
         if (code !== 0) {
           console.error(`[Receptor PowerShell] Processo encerrado com código ${code}`);
@@ -196,7 +204,6 @@ export class PowerShellBeaconReceiver {
    */
   private convertToWindowsPath(wslPath: string): string {
     try {
-      const { execSync } = require("child_process");
       const windowsPath = execSync(`wslpath -w "${wslPath}"`, { encoding: "utf8" }).trim();
       return windowsPath;
     } catch {

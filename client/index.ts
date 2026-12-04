@@ -14,7 +14,7 @@ import type {
   ErrorMessage,
   Card,
 } from "../shared/types.js";
-import { colorize } from "../shared/utils.js";
+import { colorize, hashPassword } from "../shared/utils.js";
 import { GAME_VERSION } from "../shared/types.js";
 
 class TerminalDungeonClient {
@@ -225,8 +225,8 @@ class TerminalDungeonClient {
       return;
     }
 
-    // Prompt for password
-    const password = await this.prompt("Digite a senha da sala: ");
+    // Prompt for password (only its hash is kept; the password never goes over the network)
+    const passwordHash = await hashPassword(await this.prompt("Digite a senha da sala: "));
 
     // Connect
     console.log(colorize(`\nConectando a ${lobby.host}:${lobby.port}...`, "cyan"));
@@ -234,10 +234,11 @@ class TerminalDungeonClient {
     this.client = new GameClient(lobby.host, lobby.port);
 
     // Save connection info for reconnection
-    this.client.setConnectionInfo(lobby.lobbyId, name.trim(), password);
+    this.client.setConnectionInfo(lobby.lobbyId, name.trim(), passwordHash);
 
     this.client.onMessage = (msg) => this.handleServerMessage(msg);
-    this.client.onConnect = () => {
+    // The server opens every connection with a CHALLENGE; JOIN must wait for its nonce
+    this.client.onChallenge = (nonce) => {
       console.log(colorize("Conectado!", "green"));
       
       // Try REJOIN first if we have a session token, otherwise JOIN
@@ -245,10 +246,10 @@ class TerminalDungeonClient {
         const rejoinSent = this.client.sendRejoin();
         if (!rejoinSent) {
           // No session token, fallback to JOIN
-          this.client!.sendJoin(lobby.lobbyId, name.trim(), password);
+          this.client!.sendJoin(lobby.lobbyId, name.trim(), passwordHash, nonce);
         }
       } else {
-        this.client!.sendJoin(lobby.lobbyId, name.trim(), password);
+        this.client!.sendJoin(lobby.lobbyId, name.trim(), passwordHash, nonce);
       }
     };
     this.client.onDisconnect = () => {
@@ -286,8 +287,8 @@ class TerminalDungeonClient {
       return;
     }
 
-    // Prompt for password
-    const password = await this.prompt("Digite a senha da sala: ");
+    // Prompt for password (only its hash is kept; the password never goes over the network)
+    const passwordHash = await hashPassword(await this.prompt("Digite a senha da sala: "));
 
     // Prompt for lobby ID (optional, can use empty string)
     const lobbyId = await this.prompt("Digite o ID da sala (Enter para pular): ");
@@ -297,13 +298,14 @@ class TerminalDungeonClient {
 
     this.client = new GameClient(ip, port);
 
-    const finalLobbyId = lobbyId.trim() || "direct-connect";
+    const finalLobbyId = lobbyId.trim();
     
     // Save connection info for reconnection
-    this.client.setConnectionInfo(finalLobbyId, name.trim(), password);
+    this.client.setConnectionInfo(finalLobbyId, name.trim(), passwordHash);
 
     this.client.onMessage = (msg) => this.handleServerMessage(msg);
-    this.client.onConnect = () => {
+    // The server opens every connection with a CHALLENGE; JOIN must wait for its nonce
+    this.client.onChallenge = (nonce) => {
       console.log(colorize("Conectado!", "green"));
       
       // Try REJOIN first if we have a session token, otherwise JOIN
@@ -311,10 +313,10 @@ class TerminalDungeonClient {
         const rejoinSent = this.client.sendRejoin();
         if (!rejoinSent) {
           // No session token, fallback to JOIN
-          this.client!.sendJoin(finalLobbyId, name.trim(), password);
+          this.client!.sendJoin(finalLobbyId, name.trim(), passwordHash, nonce);
         }
       } else {
-        this.client!.sendJoin(finalLobbyId, name.trim(), password);
+        this.client!.sendJoin(finalLobbyId, name.trim(), passwordHash, nonce);
       }
     };
     this.client.onDisconnect = () => {

@@ -96,7 +96,9 @@ async function createLobbyTests(): Promise<void> {
 
         assertEqual(lobby.code, code);
         assertEqual(lobby.lobbyId, lobbyId);
-        assert(lobby.players.size === 0, "Lobby should start with 0 players");
+        // Host p0 is always added by the constructor and is left out of play at start
+        assert(lobby.players.size === 1, "Lobby should start with only the host");
+        assert(lobby.players.has("p0"), "Lobby host should be p0");
       },
     },
     {

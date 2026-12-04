@@ -5,15 +5,16 @@
 import * as readline from "readline";
 import * as os from "os";
 import * as net from "net";
-import { Lobby } from "./lobby.js";
+import { Lobby, lobbyIdAccepted } from "./lobby.js";
 import { Game } from "./game.js";
-import { GameServer } from "./net.js";
+import { GameServer, playerView } from "./net.js";
 import { DiscoveryBeacon } from "./discovery.js";
 import { loadDecksFromDir, mergeDecks } from "../shared/deck-loader.js";
 import type { LoadedDeck } from "../shared/deck-loader.js";
 import {
   generateLobbyCode,
   generateLobbyId,
+  generateSessionToken,
   hashPassword,
   colorize,
 } from "../shared/utils.js";
@@ -67,7 +68,7 @@ class ServerHost {
 
     // Handle uncaught exceptions
     process.on("uncaughtException", (err) => {
-      logger.error("Exceção não tratada:", err);
+      logger.error({ err }, "Exceção não tratada");
       this.shutdown();
       process.exit(1);
     });
@@ -186,7 +187,7 @@ class ServerHost {
     // Start TCP server
     this.server = new GameServer(port);
     this.server.onMessage = (playerId, msg) => this.handleClientMessage(playerId, msg);
-    this.server.onJoin = async (socket, lobbyId, name, password) => this.handleJoin(socket, lobbyId, name, password);
+    this.server.onJoin = async (socket, lobbyId, name, proof, nonce) => this.handleJoin(socket, lobbyId, name, proof, nonce);
     this.server.onRejoin = async (socket, sessionToken) => this.handleRejoin(socket, sessionToken);
     await this.server.start();
 
@@ -335,13 +336,13 @@ class ServerHost {
 
       // Get sessionToken from connected client
       const connectedClient = this.server?.getClients().get(id);
-      const sessionToken = connectedClient?.sessionToken || generateLobbyId();
+      const sessionToken = connectedClient?.sessionToken || generateSessionToken();
 
       this.server?.send(id, {
         t: "WELCOME",
         you: id,
         sessionToken,
-        state: this.game.state,
+        state: playerView(this.game.state, id),
         decks: {
           doors: doorDeck.definition,
           treasures: treasureDeck.definition,
@@ -530,7 +531,8 @@ class ServerHost {
     socket: net.Socket,
     lobbyId: string,
     name: string,
-    password: string
+    proof: string,
+    nonce: string
   ): Promise<{ success: boolean; playerId?: string; error?: string; sessionToken?: string }> {
     // Check if lobby exists
     if (!this.lobby) {
@@ -538,7 +540,7 @@ class ServerHost {
     }
 
     // Verify lobby ID
-    if (this.lobby.lobbyId !== lobbyId) {
+    if (!lobbyIdAccepted(this.lobby.lobbyId, lobbyId)) {
       return { success: false, error: "ID de sala inválido" };
     }
 
@@ -572,7 +574,7 @@ class ServerHost {
 
     // Verify password
     try {
-      const passwordValid = await this.lobby.verifyPassword(password, playerId);
+      const passwordValid = await this.lobby.verifyPassword(proof, nonce, socket.remoteAddress ?? "");
       if (!passwordValid) {
         return { success: false, error: "Senha incorreta" };
       }
@@ -593,7 +595,7 @@ class ServerHost {
     }
 
     // Generate unique session token
-    const sessionToken = generateLobbyId();
+    const sessionToken = generateSessionToken();
 
     // Update beacon with player count (only if new player)
     if (this.beacon && !existingPlayerId) {
@@ -608,7 +610,7 @@ class ServerHost {
         t: "WELCOME",
         you: playerId,
         sessionToken,
-        state: this.game.state,
+        state: playerView(this.game.state, playerId),
         decks: {
           doors: this.game.doorsDeck.definition,
           treasures: this.game.treasuresDeck.definition,
@@ -661,7 +663,7 @@ class ServerHost {
         t: "WELCOME",
         you: session.playerId,
         sessionToken,
-        state: this.game.state,
+        state: playerView(this.game.state, session.playerId),
         decks: {
           doors: this.game.doorsDeck.definition,
           treasures: this.game.treasuresDeck.definition,

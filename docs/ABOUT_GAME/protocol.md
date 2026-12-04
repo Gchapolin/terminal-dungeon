@@ -20,21 +20,21 @@ Version mismatches are rejected with an explicit error.
 ## Client → Server Messages
 
 ### JOIN
-Join a lobby with password authentication.
+Join a lobby with password authentication. Sent only after the connection's `CHALLENGE`.
 
 ```json
 {
   "t": "JOIN",
   "lobbyId": "e3c7-42b8",
   "name": "Escanor",
-  "password": "goblin42"
+  "proof": "9f2c...e41a"
 }
 ```
 
 **Fields:**
 - `lobbyId`: Lobby identifier
 - `name`: Player display name
-- `password`: Lobby password (plaintext; hashed on server)
+- `proof`: `HMAC-SHA256(key = SHA-256(password), nonce)` as hex, where `nonce` comes from `CHALLENGE`. The password itself never crosses the wire; the server recomputes the proof from its stored hash and compares in constant time.
 
 **Response:** `WELCOME` or `ERROR`
 
@@ -139,6 +139,18 @@ Keep-alive ping.
 ---
 
 ## Server → Client Messages
+
+### CHALLENGE
+First message on every TCP connection, with a fresh random nonce (32 bytes, hex). The client answers with `JOIN` (carrying the `proof`) or `REJOIN` (session token, no password needed).
+
+```json
+{
+  "t": "CHALLENGE",
+  "nonce": "4b1d...07ac"
+}
+```
+
+---
 
 ### WELCOME
 Sent after successful join.
@@ -316,7 +328,7 @@ This ensures clients can recover seamlessly.
 
 ## Security Notes
 
-1. **Password Hashing:** SHA-256 on server; never stored plaintext
+1. **Password Hashing:** SHA-256 on server; never stored plaintext and never sent (challenge-response, see `CHALLENGE`/`JOIN`)
 2. **Rate Limiting:** JOIN/password attempts limited
 3. **Version Check:** Enforced to prevent exploits
 4. **Server-Authoritative:** All game logic runs on server

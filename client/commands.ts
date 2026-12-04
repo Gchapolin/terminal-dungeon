@@ -425,10 +425,11 @@ export class CommandHandler {
       case "hand":
         this.renderer.renderHand(this.myHand);
         break;
-      case "feed":
+      case "feed": {
         const count = args[1] ? parseInt(args[1]) : 10;
         this.renderer.renderFeed(count);
         break;
+      }
       case "all":
         this.renderer.renderAll(this.currentState, this.myHand);
         break;

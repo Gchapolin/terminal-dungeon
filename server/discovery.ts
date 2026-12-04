@@ -34,6 +34,10 @@ export class DiscoveryBeacon {
   constructor(config: BeaconConfig) {
     this.config = config;
     this.socket = dgram.createSocket("udp4");
+    // Without a listener, a UDP failure (e.g. the implicit re-bind in send()) kills the host.
+    this.socket.on("error", (err) => {
+      logger.error({ err }, "Erro no socket UDP do beacon");
+    });
     this.socket.bind(() => {
       this.socket.setBroadcast(true);
     });
@@ -110,7 +114,7 @@ export class DiscoveryBeacon {
     // Broadcast to LAN
     this.socket.send(buffer, UDP_PORT, "255.255.255.255", (err) => {
       if (err) {
-        logger.error("Falha ao enviar o beacon:", err);
+        logger.error({ err }, "Falha ao enviar o beacon");
       } else {
         logger.debug(`Beacon enviado: ${this.config.code} @ ${this.config.host}:${this.config.port}`);
       }
@@ -127,6 +131,9 @@ export class DiscoveryListener {
 
   constructor() {
     this.socket = dgram.createSocket("udp4");
+    this.socket.on("error", (err) => {
+      logger.error({ err }, "Erro no socket UDP do ouvinte");
+    });
     this.socket.bind(UDP_PORT, () => {
       logger.info(`Ouvinte UDP vinculado à porta ${UDP_PORT}`);
     });

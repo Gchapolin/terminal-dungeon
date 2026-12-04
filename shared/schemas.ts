@@ -3,6 +3,7 @@
 // ============================================================================
 
 import { z } from "zod";
+import type { ClientMessage } from "./types.js";
 
 // ============================================================================
 // DECK SCHEMAS
@@ -147,7 +148,17 @@ export const JoinMessageSchema = z.object({
   t: z.literal("JOIN"),
   lobbyId: z.string(),
   name: z.string(),
-  password: z.string(),
+  proof: z.string().regex(/^[0-9a-f]{64}$/),
+});
+
+export const ChallengeMessageSchema = z.object({
+  t: z.literal("CHALLENGE"),
+  nonce: z.string().regex(/^[0-9a-f]{64}$/),
+});
+
+export const RejoinMessageSchema = z.object({
+  t: z.literal("REJOIN"),
+  sessionToken: z.string(),
 });
 
 export const ActionMessageSchema = z.object({
@@ -193,10 +204,23 @@ export const ResyncMessageSchema = z.object({
 
 export const ClientMessageSchema = z.union([
   JoinMessageSchema,
+  RejoinMessageSchema,
   ActionMessageSchema,
   ChatMessageSchema,
   WhisperMessageSchema,
   ResyncMessageSchema,
   z.object({ t: z.literal("PING") }),
 ]);
+
+/** Parses one line sent by a client; null if it is not JSON or not a valid ClientMessage. */
+export function parseClientMessage(line: string): ClientMessage | null {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(line);
+  } catch {
+    return null;
+  }
+  const result = ClientMessageSchema.safeParse(raw);
+  return result.success ? result.data : null;
+}
 

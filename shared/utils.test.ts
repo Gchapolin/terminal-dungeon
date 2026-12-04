@@ -1,0 +1,31 @@
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { generateLobbyId, generateLobbyCode, generateSessionToken } from "./utils.js";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("identificadores aleatorios", () => {
+  it("mantem os formatos de lobby ID e codigo", () => {
+    for (let i = 0; i < 200; i++) {
+      expect(generateLobbyId()).toMatch(/^[0-9a-f]{4}-[0-9a-f]{4}$/);
+      expect(generateLobbyCode()).toMatch(/^[A-Z0-9]{4}$/);
+    }
+  });
+
+  it("gera session token como UUID, diferente a cada chamada", () => {
+    const tokens = new Set(Array.from({ length: 100 }, () => generateSessionToken()));
+    expect(tokens.size).toBe(100);
+    for (const token of tokens) expect(token).toMatch(UUID);
+  });
+
+  it("nao depende de Math.random", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    const ids = new Set(Array.from({ length: 20 }, () => generateLobbyId()));
+    const codes = new Set(Array.from({ length: 20 }, () => generateLobbyCode()));
+    expect(ids.size).toBeGreaterThan(1);
+    expect(codes.size).toBeGreaterThan(1);
+  });
+});

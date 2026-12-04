@@ -190,7 +190,7 @@ export interface JoinMessage {
   t: "JOIN";
   lobbyId: string;
   name: string;
-  password: string;
+  proof: string; // HMAC-SHA256(SHA-256(password), nonce from CHALLENGE), hex
 }
 
 export interface RejoinMessage {
@@ -304,7 +304,14 @@ export interface PongMessage {
   t: "PONG";
 }
 
+// First message on every TCP connection; JOIN must answer it with a proof.
+export interface ChallengeMessage {
+  t: "CHALLENGE";
+  nonce: string; // random, hex
+}
+
 export type ServerMessage =
+  | ChallengeMessage
   | WelcomeMessage
   | StateMessage
   | EventMessage

@@ -94,6 +94,36 @@ export function getWSLInternalIP(): string | null {
   }
 }
 
+const VIRTUAL_IFACE = /^(utun|awdl|llw|anpi|bridge|docker|br-|veth|vethernet|vmnet|vboxnet|virbr|tailscale|zt|tun|tap)/i;
+const PHYSICAL_IFACE = /^(en|eth|wlan|wl|wi-?fi|ethernet)/i;
+
+function isPrivateIPv4(address: string): boolean {
+  const [a, b] = address.split(".").map(Number);
+  return a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31);
+}
+
+/**
+ * Pick the IPv4 address other LAN machines are most likely to reach.
+ * Skips internal and link-local (169.254.x) addresses; ranks physical
+ * interfaces over unknown over virtual ones, then private ranges over others.
+ */
+export function pickLanIP(interfaces: ReturnType<typeof os.networkInterfaces>): string {
+  let best = "127.0.0.1";
+  let bestScore = -1;
+  for (const [name, list] of Object.entries(interfaces)) {
+    for (const iface of list ?? []) {
+      if (iface.family !== "IPv4" || iface.internal || iface.address.startsWith("169.254.")) continue;
+      const kind = VIRTUAL_IFACE.test(name) ? 0 : PHYSICAL_IFACE.test(name) ? 2 : 1;
+      const score = kind * 2 + (isPrivateIPv4(iface.address) ? 1 : 0);
+      if (score > bestScore) {
+        best = iface.address;
+        bestScore = score;
+      }
+    }
+  }
+  return best;
+}
+
 /**
  * Get network configuration information
  */
@@ -109,16 +139,7 @@ export function getNetworkInfo(): {
   const wslInternalIP = getWSLInternalIP();
 
   // Get local IP (fallback)
-  let localIP = "127.0.0.1";
-  const interfaces = os.networkInterfaces();
-  for (const name of Object.keys(interfaces)) {
-    for (const iface of interfaces[name]!) {
-      if (iface.family === "IPv4" && !iface.internal) {
-        localIP = iface.address;
-        break;
-      }
-    }
-  }
+  const localIP = pickLanIP(os.networkInterfaces());
 
   // Determine recommended IP for server
   const recommendedIP = inWSL && windowsHostIP ? windowsHostIP : localIP;

@@ -23,7 +23,7 @@ export function generateLobbyCode(): string {
   const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
   let code = "";
   for (let i = 0; i < 4; i++) {
-    code += chars[Math.floor(Math.random() * chars.length)];
+    code += chars[crypto.randomInt(chars.length)];
   }
   return code;
 }
@@ -32,13 +32,20 @@ export function generateLobbyCode(): string {
  * Generate a random lobby ID
  */
 export function generateLobbyId(): string {
-  const part1 = Math.floor(Math.random() * 0xffff)
+  const part1 = crypto.randomInt(0x10000)
     .toString(16)
     .padStart(4, "0");
-  const part2 = Math.floor(Math.random() * 0xffff)
+  const part2 = crypto.randomInt(0x10000)
     .toString(16)
     .padStart(4, "0");
   return `${part1}-${part2}`;
+}
+
+/**
+ * Generate an unguessable reconnection session token
+ */
+export function generateSessionToken(): string {
+  return crypto.randomUUID();
 }
 
 /**

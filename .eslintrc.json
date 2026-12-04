@@ -1,4 +1,6 @@
 {
+  "root": true,
+  "ignorePatterns": ["dist/", "node_modules/", "test-udp.ts"],
   "parser": "@typescript-eslint/parser",
   "parserOptions": {
     "ecmaVersion": 2022,

@@ -1,0 +1,58 @@
+import { describe, it, expect } from "vitest";
+import { Lobby, PASSWORD_LOCKOUT_MS } from "./lobby.js";
+import { hashPassword } from "../shared/utils.js";
+import { joinProof } from "../shared/auth.js";
+
+// JOIN proof for `password`, as the real client computes it from the server's nonce
+const NONCE = "ab".repeat(32);
+const verify = async (lobby: Lobby, password: string, address: string) =>
+  lobby.verifyPassword(joinProof(await hashPassword(password), NONCE), NONCE, address);
+
+async function setup() {
+  const lobby = new Lobby("id", "CODE", "p0", "Host", await hashPassword("certa"));
+  let t = 1_000_000;
+  lobby.now = () => t;
+  return { lobby, advance: (ms: number) => { t += ms; } };
+}
+
+describe("Lobby.verifyPassword lockout", () => {
+  it("counts failures per address, not shared between addresses", async () => {
+    const { lobby } = await setup();
+    await verify(lobby, "x", "10.0.0.1");
+    await verify(lobby, "x", "10.0.0.1");
+    await expect(verify(lobby, "x", "10.0.0.1")).rejects.toThrow("Bloqueado temporariamente");
+
+    expect(await verify(lobby, "x", "10.0.0.2")).toBe(false);
+    expect(await verify(lobby, "certa", "10.0.0.2")).toBe(true);
+  });
+
+  it("blocks the address on the third failure, even for the right password", async () => {
+    const { lobby } = await setup();
+    expect(await verify(lobby, "x", "10.0.0.1")).toBe(false);
+    expect(await verify(lobby, "x", "10.0.0.1")).toBe(false);
+    await expect(verify(lobby, "x", "10.0.0.1")).rejects.toThrow("Bloqueado temporariamente");
+    await expect(verify(lobby, "certa", "10.0.0.1")).rejects.toThrow("Bloqueado temporariamente");
+  });
+
+  it("lifts the block after the lockout window", async () => {
+    const { lobby, advance } = await setup();
+    for (let i = 0; i < 2; i++) await verify(lobby, "x", "10.0.0.1");
+    await expect(verify(lobby, "x", "10.0.0.1")).rejects.toThrow();
+
+    advance(PASSWORD_LOCKOUT_MS - 1);
+    await expect(verify(lobby, "x", "10.0.0.1")).rejects.toThrow();
+
+    advance(1);
+    expect(await verify(lobby, "x", "10.0.0.1")).toBe(false);
+    expect(await verify(lobby, "certa", "10.0.0.1")).toBe(true);
+  });
+
+  it("resets the count on success", async () => {
+    const { lobby } = await setup();
+    await verify(lobby, "x", "10.0.0.1");
+    await verify(lobby, "x", "10.0.0.1");
+    expect(await verify(lobby, "certa", "10.0.0.1")).toBe(true);
+    expect(await verify(lobby, "x", "10.0.0.1")).toBe(false);
+    expect(await verify(lobby, "x", "10.0.0.1")).toBe(false);
+  });
+});
