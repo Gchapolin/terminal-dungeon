@@ -3,7 +3,6 @@
 // ============================================================================
 
 import * as readline from "readline";
-import * as os from "os";
 import * as net from "net";
 import { Lobby, lobbyIdAccepted } from "./lobby.js";
 import { Game } from "./game.js";
@@ -189,7 +188,14 @@ class ServerHost {
     this.server.onMessage = (playerId, msg) => this.handleClientMessage(playerId, msg);
     this.server.onJoin = async (socket, lobbyId, name, proof, nonce) => this.handleJoin(socket, lobbyId, name, proof, nonce);
     this.server.onRejoin = async (socket, sessionToken) => this.handleRejoin(socket, sessionToken);
-    await this.server.start();
+    try {
+      await this.server.start();
+    } catch (err) {
+      // Undo the half-created lobby so `create` can be tried again
+      this.lobby = undefined;
+      this.server = undefined;
+      throw err;
+    }
 
     // Get network information
     const netInfo = getNetworkInfo();
@@ -730,12 +736,16 @@ class ServerHost {
       }
     } else if (msg.t === "WHISPER") {
       // Send whisper to target
+      // The client sends the player's name ("@Bia"), not the id
       const player = this.lobby?.players.get(playerId);
-      if (player) {
-        this.server?.send(msg.to.replace("@", ""), {
+      const targetId = this.lobby?.findPlayerId(msg.to);
+      if (player && targetId) {
+        this.server?.send(targetId, {
           t: "EVENT",
           msg: `[Sussurro de ${player.name}]: ${msg.msg}`,
         });
+      } else if (player) {
+        this.server?.send(playerId, { t: "ERROR", msg: `Jogador ${msg.to} não encontrado.` });
       }
     } else if (msg.t === "ACTION") {
       this.handleAction(playerId, msg);
@@ -787,18 +797,6 @@ class ServerHost {
         resolve(answer);
       });
     });
-  }
-
-  private getLocalIp(): string {
-    const interfaces = os.networkInterfaces();
-    for (const name of Object.keys(interfaces)) {
-      for (const iface of interfaces[name]!) {
-        if (iface.family === "IPv4" && !iface.internal) {
-          return iface.address;
-        }
-      }
-    }
-    return "127.0.0.1";
   }
 
   private shutdown(): void {

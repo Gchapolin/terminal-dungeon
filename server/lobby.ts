@@ -107,6 +107,15 @@ export class Lobby {
     return true;
   }
 
+  // Whisper target: "@Nome" (any case) or a player id
+  findPlayerId(target: string): string | undefined {
+    const t = target.replace(/^@/, "").toLowerCase();
+    for (const p of this.players.values()) {
+      if (p.id === t || p.name.toLowerCase() === t) return p.id;
+    }
+    return undefined;
+  }
+
   removePlayer(id: string): void {
     this.players.delete(id);
   }

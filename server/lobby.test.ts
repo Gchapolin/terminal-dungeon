@@ -56,3 +56,29 @@ describe("Lobby.verifyPassword lockout", () => {
     expect(await verify(lobby, "x", "10.0.0.1")).toBe(false);
   });
 });
+
+describe("Lobby.findPlayerId (destino do sussurro)", () => {
+  async function withPlayers() {
+    const lobby = new Lobby("id", "CODE", "p0", "Masmorra", await hashPassword("certa"));
+    lobby.addPlayer("p1", "Ana");
+    lobby.addPlayer("p2", "Bia");
+    return lobby;
+  }
+
+  it("finds a player by name, with or without @, ignoring case", async () => {
+    const lobby = await withPlayers();
+    expect(lobby.findPlayerId("@Bia")).toBe("p2");
+    expect(lobby.findPlayerId("bia")).toBe("p2");
+    expect(lobby.findPlayerId("@ANA")).toBe("p1");
+  });
+
+  it("still accepts a player id", async () => {
+    const lobby = await withPlayers();
+    expect(lobby.findPlayerId("@p2")).toBe("p2");
+  });
+
+  it("returns undefined for an unknown player", async () => {
+    const lobby = await withPlayers();
+    expect(lobby.findPlayerId("@Ninguem")).toBeUndefined();
+  });
+});
