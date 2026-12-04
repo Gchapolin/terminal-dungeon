@@ -110,30 +110,6 @@ export async function hashPassword(password: string): Promise<string> {
 }
 
 /**
- * Format card for display
- */
-export function formatCard(
-  card: any,
-  index?: number
-): string {
-  const prefix = index !== undefined ? `[${index}] ` : "";
-  
-  if (card.type === "monster") {
-    return `${prefix}${card.name} (Nív ${card.level}, ${card.treasures}T) - ${card.text}`;
-  } else if (card.type === "item") {
-    return `${prefix}${card.name} (+${card.bonus}) - ${card.text}`;
-  } else if (card.type === "curse" || card.type === "event") {
-    return `${prefix}${card.name} - ${card.effect}`;
-  } else if (card.type === "inst") {
-    return `${prefix}${card.name} - ${card.effect}`;
-  } else if (card.type === "levelup") {
-    return `${prefix}${card.name} - ${card.effect}`;
-  }
-  
-  return `${prefix}${card.name}`;
-}
-
-/**
  * ANSI color codes
  */
 export const colors = {
