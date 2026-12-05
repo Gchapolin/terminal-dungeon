@@ -4,7 +4,7 @@
 
 import * as readline from "readline";
 import { GameClient } from "./net.js";
-import { Renderer } from "./render.js";
+import { Renderer, welcomeHint } from "./render.js";
 import { CommandHandler } from "./commands.js";
 import { ClientDiscovery } from "./discovery.js";
 import type {
@@ -402,12 +402,7 @@ class TerminalDungeonClient {
       `Baralhos: ${msg.decks.doors.name} + ${msg.decks.treasures.name}`
     );
     console.log();
-    console.log(
-      colorize(
-        "O jogo vai começar em breve! Digite 'help' para ver os comandos ou 'view all' para ver o estado do jogo.",
-        "cyan"
-      )
-    );
+    console.log(colorize(welcomeHint(msg.state.phase), "cyan"));
     console.log();
   }
 

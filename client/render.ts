@@ -7,6 +7,7 @@ import type {
   GameState,
   Card,
   Player,
+  GamePhase,
 } from "../shared/types.js";
 import { colorize, colors } from "../shared/utils.js";
 
@@ -28,6 +29,47 @@ const ART: Record<Card["type"], string[]> = {
   inst: ["   _/", "  /_", "   /"],
   levelup: ["  ^", " /|\\", "  |"],
 };
+
+// ponytail: item art picked by a word in the name; move to an `art` field in the decks if this list grows
+const ITEM_ART: [RegExp, string[]][] = [
+  [/armadura|cota/i, [" /\\___/\\", " | |_| |", " \\_____/"]],
+  [/escudo/i, [" |~~~~~|", " |  +  |", "  \\___/"]],
+  [/elmo/i, ["  .---.", " /_____\\", " |_| |_|"]],
+  [/coroa/i, [" /\\ /\\ /\\", " | <> <> |", " |_______|"]],
+  [/botas/i, ["  |  |", "  |  |__", "  |_____)"]],
+  [/anel/i, ["  .<>.", " (    )", "  `--'"]],
+  [/amuleto/i, [" \\    /", "  \\  /", "  (<>)"]],
+  [/capa|manto/i, ["   ___", "  /   \\", " /_____\\"]],
+  [/manopla/i, ["  _|||_", " |     |", " |_____|"]],
+  [/varinha|cajado/i, ["      *", "    //", "  //"]],
+];
+
+function artFor(card: Card): string[] {
+  if (card.type === "item") {
+    for (const [pattern, art] of ITEM_ART) if (pattern.test(card.name)) return art;
+  }
+  return ART[card.type];
+}
+
+const PHASE_NAMES: Record<GamePhase, string> = {
+  LOBBY: "Sala de espera",
+  OPEN_DOOR: "Abrir a Porta",
+  FIGHT: "Combate",
+  OPTIONAL_TROUBLE: "Procurar Encrenca",
+  LOOT: "Saquear a Sala",
+  END_TURN: "Encerrar o Turno",
+};
+
+export function phaseName(phase: GamePhase): string {
+  return PHASE_NAMES[phase] ?? phase;
+}
+
+// Shown on WELCOME: one arrives on joining the lobby and another when the game starts
+export function welcomeHint(phase: GamePhase): string {
+  return phase === "LOBBY"
+    ? "O jogo vai começar em breve! Digite 'help' para ver os comandos."
+    : "O jogo começou! Digite 'view all' para ver a mesa e a sua mão, ou 'help' para ver os comandos.";
+}
 
 const BORDER: Record<Card["type"], Color> = {
   monster: "red",
@@ -87,7 +129,7 @@ export function cardBox(card: Card, index?: number): string[] {
   const row = (text = "") => `│ ${text.padEnd(TEXT_WIDTH)} │`;
   const label = index === undefined ? "" : `[${index}]`;
   const { typeLine, body } = cardDetails(card);
-  const art = ART[card.type];
+  const art = artFor(card);
   const artIndent = " ".repeat(Math.floor((TEXT_WIDTH - Math.max(...art.map((l) => l.length))) / 2));
   return [
     `╭─${label}${"─".repeat(CARD_WIDTH - 3 - label.length)}╮`,
@@ -158,7 +200,7 @@ export class Renderer {
 
   renderTable(state: StateMessage): void {
     console.log(colorize("\n=== Mesa ===", "bright"));
-    console.log(`Fase: ${colorize(state.phase, "yellow")}`);
+    console.log(`Fase: ${colorize(phaseName(state.phase), "yellow")}`);
     console.log(
       `Vez de: ${colorize(
         state.players.find((p) => p.id === state.active)?.name || "?",

@@ -3,7 +3,7 @@
 // ============================================================================
 
 import type { GameClient } from "./net.js";
-import type { Renderer } from "./render.js";
+import { phaseName, type Renderer } from "./render.js";
 import type { GameState, StateMessage, Card } from "../shared/types.js";
 import { colorize, findClosestCommand } from "../shared/utils.js";
 
@@ -339,7 +339,7 @@ export class CommandHandler {
     console.log(`Nível: ${me.level}`);
     console.log(`Poder: ${me.power}`);
     console.log(`Mão: ${me.handSize} cartas`);
-    console.log(`Fase: ${this.currentState.phase}`);
+    console.log(`Fase: ${phaseName(this.currentState.phase)}`);
     console.log(`Sua vez: ${this.currentState.active === this.myId ? "Sim" : "Não"}`);
     console.log();
   }
