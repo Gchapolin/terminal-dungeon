@@ -3,7 +3,7 @@
 // ============================================================================
 
 import type { GameClient } from "./net.js";
-import { mestreLine, phaseName, renderFicha, type Renderer } from "./render.js";
+import { fichaDesenhada, mestreLine, phaseName, type Renderer } from "./render.js";
 import { NumberedHand, describeCard, nextStepHint, type Table } from "./hand.js";
 import { DEFAULT_HAND_LIMIT, DEFAULT_MAX_LEVEL } from "../shared/types.js";
 import type { StateMessage, Card } from "../shared/types.js";
@@ -49,11 +49,72 @@ const ALL_COMMANDS = [
   "inspect",
   "follow",
   "unfollow",
+  "ajudar",
 ];
+
+// Every command works in English or Portuguese: the other name maps to the one dispatched
+const APELIDOS: Record<string, string> = {
+  ajuda: "help",
+  sussurrar: "whisper",
+  regras: "rules",
+  sair: "quit",
+  listar: "list",
+  entrar: "join",
+  conectar: "connect",
+  criar: "create",
+  iniciar: "start",
+  senha: "password",
+  abrir: "open",
+  provocar: "provoke",
+  saquear: "loot",
+  fim: "end",
+  encerrar: "end",
+  lutar: "fight",
+  fugir: "flee",
+  aceitar: "accept",
+  recusar: "decline",
+  ability: "hab",
+  hinder: "atrapalhar",
+  pass: "passo",
+  assist: "ajudar",
+  mao: "hand",
+  mão: "hand",
+  mostrar: "show",
+  describe: "descricao",
+  jogar: "play",
+  equipar: "equip",
+  desequipar: "unequip",
+  subir: "levelup",
+  descartar: "discard",
+  ver: "view",
+  inspecionar: "inspect",
+  seguir: "follow",
+  parar: "unfollow",
+};
+
+export function canonico(nome: string): string {
+  const n = nome.toLowerCase();
+  return APELIDOS[n] ?? n;
+}
+
+// "end (fim, encerrar)": a command with its other names, for the help
+function comApelidos(cmd: string): string {
+  const outros = Object.keys(APELIDOS).filter((a) => APELIDOS[a] === cmd);
+  return outros.length ? `${cmd} (${outros.join(", ")})` : cmd;
+}
+
+const TODOS_OS_NOMES = [...new Set([...ALL_COMMANDS, "connect", ...Object.keys(APELIDOS)])].sort();
+
+// Tab completes the first word only; readline wants [matches, the text matched], and every name when none match
+export function completar(linha: string): [string[], string] {
+  if (/\s/.test(linha)) return [[], linha];
+  const achados = TODOS_OS_NOMES.filter((n) => n.startsWith(linha.toLowerCase()));
+  return [achados.length ? achados : TODOS_OS_NOMES, linha];
+}
 
 // Reply for a command typed before joining a room: game commands need a room first
 export function antesDeEntrar(command: string): string {
-  if (ALL_COMMANDS.includes(command)) {
+  if (ALL_COMMANDS.includes(canonico(command))) {
     return `'${command}' só funciona dentro de uma sala. Entre primeiro com join <código> ou connect <ip> <porta>.`;
   }
   return `Comando desconhecido: ${command}. Tente 'help'.`;
@@ -89,6 +150,9 @@ export class CommandHandler {
     const wasMine = !!prev && prev.active === this.myId;
     const isMine = state.active === this.myId;
     const added = state.yourHand ? this.hand.set(state.yourHand) : [];
+    // A new opening (not the one already on the table when I joined) shows the card to everyone
+    const porta = state.ultimaPorta;
+    if (prev && porta && porta.vez !== prev.ultimaPorta?.vez) this.renderer.renderPorta(porta.carta);
 
     const notes: string[] = [];
     if (isMine && !wasMine) {
@@ -116,12 +180,12 @@ export class CommandHandler {
     if (!trimmed) return true;
 
     const parts = trimmed.split(/\s+/);
-    const command = parts[0].toLowerCase();
+    const command = canonico(parts[0]);
     const args = parts.slice(1);
 
     // Check if command exists
     if (!ALL_COMMANDS.includes(command)) {
-      const closest = findClosestCommand(command, ALL_COMMANDS);
+      const closest = findClosestCommand(command, TODOS_OS_NOMES);
       if (closest) {
         console.log(
           colorize(
@@ -209,6 +273,10 @@ export class CommandHandler {
         case "passo":
           this.client.send({ t: "ACTION", kind: "PASSO" });
           break;
+        // ajudar [oferta]: join another player's fight; the offer is what you ask in return
+        case "ajudar":
+          this.client.send({ t: "ACTION", kind: "HELP", ...(args.length ? { offer: args.join(" ") } : {}) });
+          break;
         case "mod":
           if (args.length === 0) {
             console.log(colorize("Uso: mod <número da carta>", "yellow"));
@@ -294,22 +362,25 @@ export class CommandHandler {
   private cmdHelp(args: string[]): void {
     if (args.length === 0) {
       console.log(colorize("\n=== Comandos ===", "bright"));
-      console.log("Gerais: help, chat, whisper, rules, status, quit, feedback");
-      console.log("Turno: open, provoke, loot, end");
-      console.log("Combate: fight, flee, accept, decline, mod, passo");
-      console.log("  hab [n...] [@jogador]: habilidade da classe (n: cartas a descartar; hab fundo: Patrulheiro)");
-      console.log("  atrapalhar <n>: joga uma carta de bônus, ou um monstro da sua mão, a favor do Monstro de outro jogador");
+      const lista = (cmds: string[]) => cmds.map(comApelidos).join(", ");
+      console.log("Os comandos valem em inglês ou em português.");
+      console.log(`Gerais: ${lista(["help", "chat", "whisper", "rules", "status", "quit", "feedback"])}`);
+      console.log(`Turno: ${lista(["open", "provoke", "loot", "end"])}`);
+      console.log(`Combate: ${lista(["fight", "flee", "accept", "decline", "mod", "passo"])}`);
+      console.log(`  ${comApelidos("ajudar")} [oferta]: entra na luta de outro jogador para ajudar; a oferta é o que você pede em troca`);
+      console.log(`  ${comApelidos("hab")} [n...] [@jogador]: habilidade da classe (n: cartas a descartar; hab fundo: Patrulheiro)`);
+      console.log(`  ${comApelidos("atrapalhar")} <n>: joga uma carta de bônus, ou um monstro da sua mão, a favor do Monstro de outro jogador`);
       console.log("  passo: avisa que você não vai mais agir na janela do combate");
-      console.log("Cartas: hand, descricao (desc), play, equip, unequip, levelup, discard");
+      console.log(`Cartas: ${lista(["hand", "descricao", "show", "play", "equip", "unequip", "levelup", "discard"])}, desc`);
       console.log("  discard <n> [n...]: descarta uma ou mais cartas");
       console.log("  unequip <nome>: tira um item equipado e devolve para a mão (por exemplo: unequip manto)");
       console.log("  descricao <n>: explica a carta [n] da sua mão e como usá-la agora");
-      console.log("Visualização: view [players|table|hand|feed|all], inspect, follow, unfollow");
+      console.log(`Visualização: ${comApelidos("view")} [players|table|hand|feed|all], ${lista(["inspect", "follow", "unfollow"])}`);
       console.log("\nDigite 'help <comando>' para detalhes.");
       console.log();
     } else {
-      const cmd = args[0].toLowerCase();
-      console.log(colorize(`\nAjuda de '${cmd}':`, "bright"));
+      const cmd = canonico(args[0]);
+      console.log(colorize(`\nAjuda de ${comApelidos(cmd)}:`, "bright"));
       console.log("(Ajuda detalhada ainda não implementada)");
       console.log();
     }
@@ -429,7 +500,8 @@ export class CommandHandler {
       "  atrapalhar <n>: joga carta de bônus a favor do Monstro, ou um",
       "    monstro da mão, que entra na luta e soma o Nível dele",
       "    (1 monstro extra por luta; quem vence leva o prêmio dos dois);",
-      "  help: ajudar (quem ajuda corre o mesmo risco);",
+      "  ajudar [oferta]: entrar na luta para ajudar (quem ajuda corre o",
+      "    mesmo risco);",
       "  hab: usar habilidade de classe (Bardo, Ladrão);",
       "  passo: deixar a luta seguir.",
       "Cada mudança (carta, habilidade, ajuda) reinicia os 20 s e zera",
@@ -500,15 +572,21 @@ export class CommandHandler {
     }
 
     console.log(colorize("\n=== Seu status ===", "bright"));
-    console.log(`Nome: ${me.name}`);
-    console.log(`Nível: ${me.level}`);
     const itens = me.equipped.reduce((sum, i) => sum + i.bonus, 0);
-    const classe = me.power - me.level - itens;
-    console.log(`Poder: ${me.power} (Nível ${me.level}, itens +${itens}, classe +${classe})`);
-    for (const line of renderFicha(me.equipped, me.classe)) console.log(`  ${line}`);
-    console.log(`Mão: ${me.handSize} cartas`);
-    console.log(`Fase: ${phaseName(this.currentState.phase)}`);
-    console.log(`Sua vez: ${this.currentState.active === this.myId ? "Sim" : "Não"}`);
+    const resumo = {
+      nome: me.name,
+      nivel: me.level,
+      poder: me.power,
+      itens,
+      bonusClasse: me.power - me.level - itens,
+      classe: me.classe,
+      classeCodigo: me.classeCodigo,
+      mao: me.handSize,
+      fase: phaseName(this.currentState.phase),
+      suaVez: this.currentState.active === this.myId,
+      maldicoes: me.maldicoes,
+    };
+    for (const line of fichaDesenhada(me.equipped, resumo, process.stdout.columns || 80)) console.log(line);
     console.log();
   }
 
@@ -571,8 +649,9 @@ export class CommandHandler {
       console.log(colorize(`Carta '${args[0]}' não encontrada na sua mão.`, "red"));
       return;
     }
-    const [title, ...lines] = describeCard(entry[1], entry[0], this.table());
-    console.log(colorize(`\n${title}`, "bright"));
+    const [, ...lines] = describeCard(entry[1], entry[0], this.table());
+    console.log();
+    this.renderer.renderCartaGrande(entry[1]);
     for (const line of lines) console.log(line);
     console.log();
   }

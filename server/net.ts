@@ -237,6 +237,8 @@ export class GameServer {
         equipped: p.equipped,
         isDead: p.isDead,
         classe: p.classe?.name,
+        classeCodigo: p.classe?.id,
+        maldicoes: p.maldicoes,
       };
     });
 
@@ -247,6 +249,7 @@ export class GameServer {
       active: state.activePlayer,
       players,
       fight: state.fight,
+      ultimaPorta: state.ultimaPorta,
       turnOrder: state.turnOrder,
       currentTurnIndex: state.currentTurnIndex,
     };

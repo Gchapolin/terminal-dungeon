@@ -5,7 +5,7 @@
 import * as readline from "readline";
 import { GameClient } from "./net.js";
 import { Renderer, eventLine, printAbovePrompt, welcomeHint } from "./render.js";
-import { CommandHandler, antesDeEntrar } from "./commands.js";
+import { CommandHandler, antesDeEntrar, canonico, completar } from "./commands.js";
 import { ClientDiscovery } from "./discovery.js";
 import type {
   WelcomeMessage,
@@ -32,6 +32,7 @@ class TerminalDungeonClient {
       input: process.stdin,
       output: process.stdout,
       prompt: "> ",
+      completer: completar,
     });
 
     this.renderer = new Renderer();
@@ -71,11 +72,11 @@ class TerminalDungeonClient {
     console.log(colorize("╚═══════════════════════════════════╝", "cyan"));
     console.log(`Versão: ${GAME_VERSION}\n`);
     console.log("Comandos:");
-    console.log("  list                  - Lista as salas disponíveis");
-    console.log("  join <código>         - Entra em uma sala pelo código");
-    console.log("  connect <ip> <porta>  - Conecta direto ao anfitrião");
-    console.log("  help                  - Mostra todos os comandos");
-    console.log("  quit                  - Sair");
+    console.log("  list (listar)                    - Lista as salas disponíveis");
+    console.log("  join (entrar) <código>           - Entra em uma sala pelo código");
+    console.log("  connect (conectar) <ip> <porta>  - Conecta direto ao anfitrião");
+    console.log("  help (ajuda)                     - Mostra todos os comandos");
+    console.log("  quit (sair)                      - Sair");
     console.log();
 
     this.rl.prompt();
@@ -104,7 +105,7 @@ class TerminalDungeonClient {
 
   private async handleCommand(cmd: string): Promise<boolean> {
     const parts = cmd.split(/\s+/);
-    const command = parts[0].toLowerCase();
+    const command = canonico(parts[0]);
 
     // If connected, delegate to command handler
     if (this.connected && this.commandHandler) {
@@ -334,11 +335,11 @@ class TerminalDungeonClient {
   private cmdHelp(): void {
     console.log(colorize("\n=== Comandos ===", "bright"));
     console.log("Antes do jogo:");
-    console.log("  list                  - Lista as salas disponíveis");
-    console.log("  join <código>         - Entra em uma sala pelo código");
-    console.log("  connect <ip> <porta>  - Conecta direto ao anfitrião (sem descoberta)");
-    console.log("  quit                  - Sair");
-    console.log("\nDurante o jogo:");
+    console.log("  list (listar)                    - Lista as salas disponíveis");
+    console.log("  join (entrar) <código>           - Entra em uma sala pelo código");
+    console.log("  connect (conectar) <ip> <porta>  - Conecta direto ao anfitrião (sem descoberta)");
+    console.log("  quit (sair)                      - Sair");
+    console.log("\nDurante o jogo (Tab completa o comando; vale em inglês ou português):");
     console.log("  help           - Mostra a ajuda");
     console.log("  open           - Abre uma porta");
     console.log("  fight          - Resolve o combate");

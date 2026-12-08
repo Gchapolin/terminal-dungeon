@@ -24,7 +24,7 @@ import {
   JANELA_MS,
   CARTAS_AO_VOLTAR,
 } from "../shared/types.js";
-import { calculatePower, poderDoMonstro } from "../shared/utils.js";
+import { calculatePower, linhaD20, poderDoMonstro } from "../shared/utils.js";
 import { valorDaCarta } from "../shared/classes.js";
 import { narrar } from "./mestre.js";
 import { encaixar, podeEquipar, incompativeisNasMaos } from "../shared/classes.js";
@@ -227,6 +227,7 @@ export class Game {
     const card = this.draw("doors", player.level);
 
     if (!card) return this.fail("Acabaram as cartas de Porta.");
+    this.state.ultimaPorta = { vez: (this.state.ultimaPorta?.vez ?? 0) + 1, carta: card };
 
     const doorCard = card as DoorCard;
 
@@ -1060,11 +1061,9 @@ export class Game {
   }
 
   private startFight(player: Player, monster: MonsterCard, events: string[], provocado = false): void {
-    const penalty = player.nextCombat ?? 0;
-    if (penalty) {
-      events.push(`@${player.name} combate com ${penalty} de poder por causa de uma maldição.`);
-      player.nextCombat = undefined;
-    }
+    const penalty = (player.maldicoes ?? []).reduce((soma, m) => soma + m.combate, 0);
+    if (penalty) events.push(`@${player.name} combate com ${penalty} de poder por causa de uma maldição.`);
+    player.maldicoes = undefined;
     const fight: FightState = {
       monster,
       attacker: player.id,
@@ -1163,14 +1162,13 @@ export class Game {
   // d20 against d20, the monster rolling first; a tied roll is rolled again
   private disputaD20(rotulo: string, f: FightState, p: Player, events: string[]): { dado: number; dadoMonstro: number } {
     const d20 = () => Math.floor(Math.random() * 20) + 1;
-    const monstros = this.monstrosDaLuta(f);
-    const quem = `${monstros.map((m) => m.name).join(" e ")} ${monstros.length > 1 ? "tiraram" : "tirou"}`;
+    const monstros = this.monstrosDaLuta(f).map((m) => m.name);
     let dadoMonstro: number;
     let dado: number;
     do {
       dadoMonstro = d20();
       dado = d20();
-      events.push(`${rotulo} no d20: ${quem} ${dadoMonstro} e @${p.name} tirou ${dado}.`);
+      events.push(linhaD20(rotulo, monstros, dadoMonstro, p.name, dado));
     } while (dadoMonstro === dado);
     return { dado, dadoMonstro };
   }
@@ -1210,7 +1208,7 @@ export class Game {
     }
 
     if (card.combat) {
-      player.nextCombat = (player.nextCombat ?? 0) + card.combat;
+      player.maldicoes = [...(player.maldicoes ?? []), { nome: card.name, combate: card.combat }];
       events.push(`@${player.name} terá ${card.combat} de poder no próximo combate.`);
     }
   }

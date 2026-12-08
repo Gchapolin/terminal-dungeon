@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { CommandHandler, antesDeEntrar } from "./commands.js";
+import { CommandHandler, antesDeEntrar, completar } from "./commands.js";
 import { Renderer } from "./render.js";
 import type { GameClient } from "./net.js";
 import type { Card, CurseCard, GamePhase, InstantCard, ItemCard, MonsterCard, StateMessage } from "../shared/types.js";
@@ -221,7 +221,7 @@ describe("descricao", () => {
     printed(() => handler.setState(st("p2", "OPEN_DOOR", [goblin])));
     for (const cmd of ["descricao 0", "descrição 0", "desc 0", "show 0", "DESC m"]) {
       const out = printed(() => handler.execute(cmd));
-      expect(out, cmd).toContain("Goblin");
+      expect(out, cmd).toContain("GOBLIN");
       expect(out, cmd).toContain("Tipo: Monstro");
       expect(out, cmd).toContain("Como usar");
       expect(out, cmd).toContain("provoke 0");
@@ -326,13 +326,29 @@ describe("class commands", () => {
     const s = st("p1", "OPEN_DOOR", []);
     s.players[0] = { ...s.players[0], power: 11, classe: "Mago", equipped: [staff] };
     printed(() => handler.setState(s));
-    for (const cmd of ["status", "view all"]) {
-      const out = printed(() => handler.execute(cmd));
-      expect(out, cmd).toContain("Mago");
-      expect(out, cmd).toContain("Cabeça: (vazio)");
-      expect(out, cmd).toContain("Cajado do Relâmpago +7");
-    }
-    expect(printed(() => handler.execute("status"))).toContain("classe +1");
+    // eslint-disable-next-line no-control-regex -- strips terminal color codes
+    const status = printed(() => handler.execute("status")).replace(/\x1b\[[0-9;]*m/g, "");
+    expect(status).toContain("RESUMO");
+    expect(status).toContain("CLASSE");
+    expect(status).toContain("MAGO");
+    expect(status).toMatch(/classe\s+\+1/);
+    expect(status).toContain("CABEÇA");
+    expect(status).toContain("vazio");
+    expect(status).toContain("CAJADO DO RELÂMPAGO");
+    const all = printed(() => handler.execute("view all"));
+    expect(all).toContain("Mago");
+    expect(all).toContain("Cabeça: (vazio)");
+    expect(all).toContain("Cajado do Relâmpago +7");
+  });
+
+  it("status shows a curse waiting for the next fight", () => {
+    const { handler } = setup();
+    const s = st("p1", "OPEN_DOOR", []);
+    s.players[0] = { ...s.players[0], maldicoes: [{ nome: "Maldição da Tumba", combate: -3 }] };
+    printed(() => handler.setState(s));
+    const out = printed(() => handler.execute("status"));
+    expect(out).toContain("MALDIÇÃO DA TUMBA");
+    expect(out).toContain("Próximo combate: -3");
   });
 
   it("lists the new commands in help", () => {
@@ -356,9 +372,76 @@ describe("antes de entrar numa sala", () => {
   });
 });
 
+describe("comandos em ingles ou portugues", () => {
+  const sent = (cmds: string[]) => {
+    const { handler, send } = setup();
+    printed(() => {
+      handler.setHand([a, b, c]);
+      handler.setState(st("p1", "OPEN_DOOR", [a, b, c]));
+      for (const cmd of cmds) handler.execute(cmd);
+    });
+    return send.mock.calls.map(([m]) => m);
+  };
+
+  it("o apelido envia a mesma acao que o nome canonico", () => {
+    const pares = [
+      ["abrir", "open"], ["lutar", "fight"], ["fugir", "flee"], ["fim", "end"], ["encerrar", "end"],
+      ["saquear", "loot"], ["aceitar", "accept"], ["recusar", "decline"], ["subir", "levelup"],
+      ["equipar 1", "equip 1"], ["provocar 0", "provoke 0"], ["descartar 0 2", "discard 0 2"],
+      ["hinder 1", "atrapalhar 1"], ["pass", "passo"], ["ability 0", "hab 0"], ["ABRIR", "open"],
+    ];
+    for (const [apelido, canonico] of pares) {
+      expect(sent([apelido]), apelido).toEqual(sent([canonico]));
+      expect(sent([apelido]), apelido).not.toEqual([]);
+    }
+  });
+
+  it("ajudar (assist) envia o pedido de ajuda no combate, com a oferta se houver", () => {
+    expect(sent(["ajudar 1 tesouro"])).toEqual([{ t: "ACTION", kind: "HELP", offer: "1 tesouro" }]);
+    expect(sent(["assist"])).toEqual([{ t: "ACTION", kind: "HELP" }]);
+  });
+
+  it("help e ajuda listam os dois nomes de cada comando", () => {
+    for (const cmd of ["help", "ajuda"]) {
+      const out = printed(() => setup().handler.execute(cmd));
+      for (const part of ["open (abrir)", "fight (lutar)", "end (fim, encerrar)", "atrapalhar (hinder)", "ajudar"]) {
+        expect(out, `${cmd}: ${part}`).toContain(part);
+      }
+    }
+    expect(printed(() => setup().handler.execute("help abrir"))).toContain("Ajuda de open (abrir)");
+  });
+
+  it("comando desconhecido sugere pelo apelido tambem", () => {
+    expect(printed(() => setup().handler.execute("lutr"))).toContain("'lutar'");
+  });
+
+  it("antes de entrar, o apelido de um comando de jogo pede para entrar na sala", () => {
+    expect(antesDeEntrar("mao")).toMatch(/dentro de uma sala/);
+  });
+});
+
+describe("completar com Tab", () => {
+  it("completa a primeira palavra com nomes e apelidos", () => {
+    expect(completar("abr")).toEqual([["abrir"], "abr"]);
+    const [eq] = completar("equ");
+    expect(eq).toEqual(expect.arrayContaining(["equip", "equipar"]));
+    expect(eq.every((n) => n.startsWith("equ"))).toBe(true);
+  });
+
+  it("com a linha vazia ou sem casamento, mostra todos os comandos", () => {
+    const [todos] = completar("");
+    expect(todos).toEqual(expect.arrayContaining(["open", "abrir", "connect", "ajudar", "hinder"]));
+    expect(completar("xyz")[0]).toEqual(todos);
+  });
+
+  it("nao completa os argumentos", () => {
+    expect(completar("equip 1")).toEqual([[], "equip 1"]);
+  });
+});
+
 describe("unequip por nome", () => {
   const peca = (id: string, name: string): ItemCard => ({ id, tier: 1, type: "item", name, bonus: 1, text: "", slot: "acessorio" });
-  const manto = peca("T102-1", "Manto Encantado");
+  const manto = peca("T302-1", "Manto Encantado");
   const elmo = peca("T7", "Elmo de Ferro");
 
   function run(equipped: ItemCard[], cmd: string) {
@@ -374,7 +457,7 @@ describe("unequip por nome", () => {
 
   it("acha o item equipado por parte do nome, sem ligar para maiusculas e acentos", () => {
     for (const cmd of ["unequip manto", "unequip MANTO encantado", "unequip Mânto"]) {
-      expect(run([elmo, manto], cmd).sent, cmd).toEqual([{ t: "ACTION", kind: "UNEQUIP", cardId: "T102-1" }]);
+      expect(run([elmo, manto], cmd).sent, cmd).toEqual([{ t: "ACTION", kind: "UNEQUIP", cardId: "T302-1" }]);
     }
   });
 
@@ -393,8 +476,8 @@ describe("unequip por nome", () => {
     const r = run([elmo, peca("T9", "Elmo Dourado")], "unequip elmo");
     expect(r.sent).toEqual([]);
     expect(r.out).toContain("Elmo Dourado");
-    expect(run([manto, peca("T102-2", "Manto Encantado")], "unequip manto").sent).toEqual([
-      { t: "ACTION", kind: "UNEQUIP", cardId: "T102-1" },
+    expect(run([manto, peca("T302-2", "Manto Encantado")], "unequip manto").sent).toEqual([
+      { t: "ACTION", kind: "UNEQUIP", cardId: "T302-1" },
     ]);
   });
 

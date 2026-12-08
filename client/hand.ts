@@ -260,7 +260,7 @@ function bystanderHint(t: Table, f: FightState): string | undefined {
   }
   return (
     `Combate de ${who}: Poder ${mine} contra o Monstro ${monster}. ` +
-    `Você pode ${orList([...hinder, "help (ajudar)", "hab (habilidade de classe)", "passo (deixar a luta seguir)"])}. ` +
+    `Você pode ${orList([...hinder, "ajudar [oferta] (entrar na luta)", "hab (habilidade de classe)", "passo (deixar a luta seguir)"])}. ` +
     `Quando todos passarem, ${who} pode lutar; a janela fecha em até ${JANELA_MS / 1000} s.`
   );
 }

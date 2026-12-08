@@ -6,7 +6,7 @@ deck:
   language: "pt-BR"
   cards:
     # ========== TIER 1 ITEMS ==========
-    - id: T101
+    - id: T301
       tier: 1
       type: item
       name: "Varinha de Faíscas"
@@ -16,7 +16,7 @@ deck:
       text: "Uma varinha simples que solta faíscas."
       repeat: 2
 
-    - id: T102
+    - id: T302
       tier: 1
       type: item
       name: "Manto Encantado"
@@ -26,7 +26,7 @@ deck:
       text: "Proteção mágica e leve."
       repeat: 2
 
-    - id: T103
+    - id: T303
       tier: 1
       type: inst
       name: "Poção da Força"
@@ -35,7 +35,7 @@ deck:
       text: "+3 de poder em um único combate."
       repeat: 3
 
-    - id: T104
+    - id: T304
       tier: 1
       type: levelup
       name: "Pergaminho do Poder"
@@ -44,7 +44,7 @@ deck:
       repeat: 2
 
     # ========== TIER 2 ITEMS ==========
-    - id: T105
+    - id: T305
       tier: 2
       type: item
       name: "Cajado do Relâmpago"
@@ -54,7 +54,7 @@ deck:
       text: "Canaliza o poder das tempestades."
       repeat: 2
 
-    - id: T106
+    - id: T306
       tier: 2
       type: item
       name: "Escudo de Cristal"
@@ -64,7 +64,7 @@ deck:
       text: "Escudo mágico feito de cristal puro."
       repeat: 1
 
-    - id: T107
+    - id: T307
       tier: 2
       type: inst
       name: "Elixir do Poderio"
@@ -74,7 +74,7 @@ deck:
       repeat: 2
 
     # ========== TIER 3 ITEMS ==========
-    - id: T108
+    - id: T308
       tier: 3
       type: item
       name: "Cajado do Arquimago"
@@ -84,7 +84,7 @@ deck:
       text: "A arma mágica definitiva."
       repeat: 1
 
-    - id: T109
+    - id: T309
       tier: 3
       type: item
       name: "Amuleto Lendário"
@@ -94,7 +94,7 @@ deck:
       text: "Artefato antigo de imenso poder."
       repeat: 1
 
-    - id: T110
+    - id: T310
       tier: 3
       type: levelup
       name: "Tomo Antigo"

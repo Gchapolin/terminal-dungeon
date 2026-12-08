@@ -157,7 +157,7 @@ A habilidade **Ressurreição** do Clérigo, que pega Tesouros da pilha de desca
   - Nomes, textos e linhas do Mestre são originais e escritos por quem implementar. Não são as piadas das classes, que estão adiadas.
 - **Janela do combate:** detalhes em 6.4.
   - Quando o monstro aparece, por Porta ou por `provoke`, o Mestre mostra o poder do jogador contra o do monstro e avisa os outros jogadores.
-  - Cada um pode **atrapalhar**, com `atrapalhar <n>`: joga uma carta de bônus a favor do monstro, como no original. Hoje o bônus sempre vai para quem luta (`server/game.ts:553`). Também pode **ajudar** (`help`, já existe em `server/game.ts:393`), **usar habilidade de classe** (Bardo, Ladrão) ou **passar** (`passo`).
+  - Cada um pode **atrapalhar**, com `atrapalhar <n>`: joga uma carta de bônus a favor do monstro, como no original. Hoje o bônus sempre vai para quem luta (`server/game.ts:553`). Também pode **ajudar** (`ajudar [oferta]` no cliente, ação HELP do motor), **usar habilidade de classe** (Bardo, Ladrão) ou **passar** (`passo`).
   - O atacante pode jogar cartas, usar `hab`, pedir ajuda e aceitar ou recusar.
   - **Ida e volta** (decisão minha, igual ao modelo da seção 9):
     - Todos podem agir várias vezes enquanto a janela está aberta, e jogar várias cartas, inclusive o atacante.

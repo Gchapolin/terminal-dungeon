@@ -263,6 +263,15 @@ describe("maldicoes e eventos", () => {
     expect(g.state.fight!.playerPower).toBe(1);
   });
 
+  it("maldicao de combate fica no jogador, com o nome, ate o proximo combate", () => {
+    const g = setup();
+    g.state.players.p1.level = 3;
+    open(g, curse({ name: "Maldição da Fraqueza", combat: -2 }));
+    expect(g.state.players.p1.maldicoes).toEqual([{ nome: "Maldição da Fraqueza", combate: -2 }]);
+    act(g, "p1", "PROVOKE", { cardId: give(g, "p1", monster(2)) });
+    expect(g.state.players.p1.maldicoes).toBeUndefined();
+  });
+
   it("evento sobe nivel e compra tesouros", () => {
     const g = setup();
     open(g, event({ levels: 1, treasures: 2 }));
@@ -627,5 +636,19 @@ describe("Mestre", () => {
     const texto = falas(open(g, monster(1)).events.concat(act(g, "p1", "FIGHT").events)).join(" ");
     expect(texto).toMatch(/vence o jogo|vitória/i);
     expect(texto).not.toContain("end");
+  });
+});
+
+describe("carta da Porta na mesa", () => {
+  it("guarda a carta revelada e conta cada Porta aberta", () => {
+    const g = setup();
+    const maldicao = curse({ levels: -1 });
+    open(g, maldicao);
+    expect(g.state.ultimaPorta).toEqual({ vez: 1, carta: maldicao });
+    act(g, "p1", "END");
+    const m = monster(1);
+    g.state.doorsDeck = [m];
+    act(g, "p2", "OPEN");
+    expect(g.state.ultimaPorta).toEqual({ vez: 2, carta: m });
   });
 });

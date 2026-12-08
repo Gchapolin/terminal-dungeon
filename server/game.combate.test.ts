@@ -281,7 +281,7 @@ describe("derrota e morte", () => {
     const g = setup();
     const p1 = g.state.players.p1;
     p1.level = 4;
-    p1.nextCombat = -1;
+    p1.maldicoes = [{ nome: "Maldição", combate: -1 }];
     open(g, monster(12)); // 3 contra 12
     const equipado = item(2);
     const naMao = inst({ bonus: 1 });

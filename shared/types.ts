@@ -145,6 +145,12 @@ export type GamePhase =
 
 export type LobbyStatus = "OPEN" | "IN_GAME" | "FULL";
 
+// A curse that changes the player's power in their next combat
+export interface Maldicao {
+  nome: string;
+  combate: number;
+}
+
 export interface Player {
   id: string;
   name: string;
@@ -153,7 +159,7 @@ export interface Player {
   equipped: ItemCard[];
   isDead: boolean;
   levelUpsThisTurn: number;
-  nextCombat?: number; // pending power modifier from a curse
+  maldicoes?: Maldicao[]; // curses waiting for the player's next combat
   classe?: ClassCard;
   usosCombate: string[]; // abilities used in the current fight
   usosTurno: string[]; // abilities used in the current turn
@@ -190,6 +196,7 @@ export interface GameState {
   doorsDiscard: Card[];
   treasuresDiscard: Card[];
   fight?: FightState;
+  ultimaPorta?: { vez: number; carta: Card }; // the last Door card opened; vez counts the openings
   maxLevel: number;
   foughtThisTurn: boolean;
 }
@@ -317,8 +324,11 @@ export interface StateMessage {
     equipped: ItemCard[];
     isDead: boolean;
     classe?: ClassName;
+    classeCodigo?: string; // the class card's code, to find its art
+    maldicoes?: Maldicao[];
   }>;
   fight?: FightState;
+  ultimaPorta?: { vez: number; carta: Card };
   turnOrder: string[];
   currentTurnIndex: number;
   yourHand?: Card[]; // Only sent to the specific player

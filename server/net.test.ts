@@ -3,7 +3,7 @@ import { EventEmitter } from "events";
 import { Game } from "./game.js";
 import { GameServer, playerView } from "./net.js";
 import type { LoadedDeck } from "../shared/deck-loader.js";
-import type { Card, DeckKind } from "../shared/types.js";
+import type { Card, DeckKind, GameState, StateMessage } from "../shared/types.js";
 
 let seq = 0;
 const card = (type: "monster" | "item"): Card =>
@@ -114,6 +114,36 @@ describe("buildStateMessage", () => {
     g.state.players.p1.classe = { id: "C1", tier: 1, type: "class", name: "Mago", text: "" } as any;
     const msg = (new GameServer(0) as any).buildStateMessage(g.state, "p1");
     expect(msg.players.find((p: any) => p.id === "p1").classe).toBe("Mago");
+    expect(msg.players.find((p: { id: string }) => p.id === "p1").classeCodigo).toBe("C1");
     expect(msg.players.find((p: any) => p.id === "p2").classe).toBeUndefined();
+  });
+
+  it("traz a ultima carta de Porta aberta", () => {
+    const ids = ["p1", "p2"];
+    const g = new Game(
+      ids,
+      new Map(ids.map((id) => [id, id])),
+      loaded("doors", Array.from({ length: 30 }, () => card("monster"))),
+      loaded("treasures", Array.from({ length: 30 }, () => card("item")))
+    );
+    const porta = { vez: 3, carta: card("monster") };
+    g.state.ultimaPorta = porta;
+    const servidor = new GameServer(0) as unknown as { buildStateMessage(s: GameState, id: string): StateMessage };
+    expect(servidor.buildStateMessage(g.state, "p2").ultimaPorta).toEqual(porta);
+  });
+
+  it("traz as maldicoes que esperam o proximo combate de cada jogador", () => {
+    const ids = ["p1", "p2"];
+    const g = new Game(
+      ids,
+      new Map(ids.map((id) => [id, id])),
+      loaded("doors", Array.from({ length: 30 }, () => card("monster"))),
+      loaded("treasures", Array.from({ length: 30 }, () => card("item")))
+    );
+    g.state.players.p1.maldicoes = [{ nome: "Maldição da Tumba", combate: -3 }];
+    const servidor = new GameServer(0) as unknown as { buildStateMessage(s: GameState, id: string): StateMessage };
+    const msg = servidor.buildStateMessage(g.state, "p2");
+    expect(msg.players.find((p) => p.id === "p1")!.maldicoes).toEqual([{ nome: "Maldição da Tumba", combate: -3 }]);
+    expect(msg.players.find((p) => p.id === "p2")!.maldicoes).toBeUndefined();
   });
 });

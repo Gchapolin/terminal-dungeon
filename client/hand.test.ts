@@ -322,6 +322,8 @@ describe("nextStepHint in someone else's fight", () => {
     expect(hint).toContain("atrapalhar 2");
     expect(hint).not.toContain("atrapalhar 3");
     expect(hint).toContain("passo");
+    expect(hint).toContain("ajudar [oferta]");
+    expect(hint).not.toContain("help (ajudar)");
   });
 
   it("offers a monster from the hand to join the fight while it has no extra monster", () => {

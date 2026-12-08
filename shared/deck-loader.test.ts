@@ -13,6 +13,16 @@ describe("decks", () => {
     expect(repetidos).toEqual([]);
   });
 
+  // cartas.md and the art files (decks/arte) name a card by its code, copies included
+  it("cada codigo e de uma carta so, em todos os baralhos", () => {
+    const nomes = new Map<string, Set<string>>();
+    for (const c of [...portas(), ...tesouros()]) {
+      const codigo = c.id.replace(/-\d+$/, "");
+      nomes.set(codigo, (nomes.get(codigo) ?? new Set()).add(c.name));
+    }
+    expect([...nomes].filter(([, n]) => n.size > 1).map(([c, n]) => `${c}: ${[...n].join(", ")}`)).toEqual([]);
+  });
+
   it("todo item dos baralhos reais tem slot", () => {
     const itens = tesouros().filter((c) => c.type === "item");
     expect(itens.length).toBeGreaterThan(0);

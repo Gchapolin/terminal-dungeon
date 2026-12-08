@@ -26,6 +26,16 @@ export function poderDoMonstro(f: FightState): number {
 /**
  * Generate a random 4-character alphanumeric code
  */
+// The d20 roll line: the server writes it, the client reads it back to draw the dice
+export function linhaD20(rotulo: string, monstros: string[], dadoMonstro: number, jogador: string, dado: number): string {
+  return `${rotulo} no d20: ${monstros.join(" e ")} ${monstros.length > 1 ? "tiraram" : "tirou"} ${dadoMonstro} e @${jogador} tirou ${dado}.`;
+}
+
+export function lerD20(linha: string): { monstros: string; dadoMonstro: number; jogador: string; dado: number } | undefined {
+  const m = /^\S+ no d20: (.+) (?:tirou|tiraram) (\d+) e @(.+) tirou (\d+)\.$/.exec(linha);
+  return m ? { monstros: m[1], dadoMonstro: Number(m[2]), jogador: m[3], dado: Number(m[4]) } : undefined;
+}
+
 export function generateLobbyCode(): string {
   const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
   let code = "";
