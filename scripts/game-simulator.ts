@@ -64,7 +64,8 @@ export class GameSimulator {
       this.playerNames,
       doorDeck,
       treasureDeck,
-      this.lobby.manifest
+      this.lobby.manifest,
+      { janelaMs: 0 } // scripted players never pass: no combat window
     );
 
     this.log("\n✅ Game initialized!\n", "green");
@@ -193,7 +194,11 @@ export class GameSimulator {
   }
 
   private executeEnd(playerId: string): boolean {
-    const result = this.game.processAction({ playerId, kind: "END" });
+    let result = this.game.processAction({ playerId, kind: "END" });
+    // Above the hand limit the first end only warns; the second lets the system discard the weakest cards
+    if (!result.success && this.game.state.players[playerId].avisoLimite) {
+      result = this.game.processAction({ playerId, kind: "END" });
+    }
 
     if (result.success && this.config.verbose) {
       for (const event of result.events) {

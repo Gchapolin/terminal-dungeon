@@ -2,13 +2,16 @@
 // CLIENT RENDERING - Format game state for CLI display
 // ============================================================================
 
+import * as readline from "readline";
 import type {
   StateMessage,
-  GameState,
   Card,
-  Player,
+  ClassName,
   GamePhase,
+  ItemCard,
+  Slot,
 } from "../shared/types.js";
+import { ROTULO_ESPACO, bonusDeClasse } from "../shared/classes.js";
 import { colorize, colors } from "../shared/utils.js";
 
 // ============================================================================
@@ -28,6 +31,7 @@ const ART: Record<Card["type"], string[]> = {
   event: ["  \\ | /", " -- * --", "  / | \\"],
   inst: ["   _/", "  /_", "   /"],
   levelup: ["  ^", " /|\\", "  |"],
+  class: [" _/\\_", "|_[]_|", "  ||"],
 };
 
 // ponytail: item art picked by a word in the name; move to an `art` field in the decks if this list grows
@@ -78,6 +82,7 @@ const BORDER: Record<Card["type"], Color> = {
   item: "yellow",
   inst: "blue",
   levelup: "green",
+  class: "white",
 };
 
 function cardDetails(card: Card): { typeLine: string; body: string[] } {
@@ -98,6 +103,8 @@ function cardDetails(card: Card): { typeLine: string; body: string[] } {
       return { typeLine: "Instantâneo", body: [card.effect] };
     case "levelup":
       return { typeLine: "Subir de nível", body: [card.effect] };
+    case "class":
+      return { typeLine: "Classe", body: [card.text] };
   }
 }
 
@@ -168,10 +175,54 @@ export function layoutCards(boxes: string[][], columns: number, borderColors?: C
   return lines;
 }
 
-function printCards(cards: Card[], indexed: boolean): void {
-  const boxes = cards.map((c, i) => cardBox(c, indexed ? i : undefined));
+function printCards(cards: Card[], numbers?: number[]): void {
+  const boxes = cards.map((c, i) => cardBox(c, numbers?.[i]));
   const lines = layoutCards(boxes, process.stdout.columns || 80, cards.map((c) => BORDER[c.type]));
   for (const line of lines) console.log(line);
+}
+
+// The equipment sheet: one class line, then head, body, feet, 2 hands, 2 accessories.
+// A two-handed item shows on both hand lines.
+export function renderFicha(equipados: ItemCard[], classe?: ClassName): string[] {
+  const bySlot = (slot: Slot) => equipados.filter((i) => i.slot === slot);
+  const hands = bySlot("duas_maos").length > 0 ? [bySlot("duas_maos")[0], bySlot("duas_maos")[0]] : bySlot("mao").slice(0, 2);
+  const row = (slot: Slot, item?: ItemCard, extra = "") =>
+    `${ROTULO_ESPACO[slot === "duas_maos" ? "mao" : slot]}: ${item ? `${item.name}${extra}` : "(vazio)"}`;
+  const bonus = bonusDeClasse(equipados, classe);
+  return [
+    classe ? `Classe: ${classe} (bônus de classe +${bonus}, itens compatíveis)` : "Classe: nenhuma",
+    row("cabeca", bySlot("cabeca")[0]),
+    row("corpo", bySlot("corpo")[0]),
+    row("pes", bySlot("pes")[0]),
+    row("mao", hands[0], hands[0]?.slot === "duas_maos" ? " (duas mãos)" : ""),
+    row("mao", hands[1], hands[1]?.slot === "duas_maos" ? " (duas mãos)" : ""),
+    row("acessorio", bySlot("acessorio")[0]),
+    row("acessorio", bySlot("acessorio")[1]),
+  ];
+}
+
+// Game master lines (narration and next-step hints)
+export function mestreLine(text: string): string {
+  return colorize(`[MESTRE] ${text}`, "magenta");
+}
+
+export function eventLine(event: string): string {
+  return event.startsWith("Mestre: ")
+    ? mestreLine(event.slice("Mestre: ".length))
+    : colorize(`[EVENTO] ${event}`, "cyan");
+}
+
+// Async output would land after the "> " prompt and leave the user typing on a line
+// with no prompt: clear the line, print, then redraw the prompt with the typed input.
+export function printAbovePrompt(
+  rl: { prompt(preserveCursor?: boolean): void },
+  out: NodeJS.WritableStream,
+  print: () => void
+): void {
+  readline.clearLine(out, 0);
+  readline.cursorTo(out, 0);
+  print();
+  rl.prompt(true);
 }
 
 export class Renderer {
@@ -186,7 +237,7 @@ export class Renderer {
     }
 
     if (this.followMode === "feed") {
-      console.log(colorize(`[EVENTO] ${event}`, "cyan"));
+      console.log(eventLine(event));
     }
   }
 
@@ -211,7 +262,7 @@ export class Renderer {
 
     if (state.fight) {
       console.log(colorize("\n--- Combate ---", "red"));
-      printCards([state.fight.monster], false);
+      printCards([state.fight.monster]);
       console.log(`Poder do atacante: ${state.fight.playerPower}`);
       console.log(`Poder do Monstro: ${state.fight.monsterPower + state.fight.modifiers}`);
       if (state.fight.helper) {
@@ -227,8 +278,9 @@ export class Renderer {
 
     for (const player of state.players) {
       const active = player.id === state.active ? colorize(" [ATIVO]", "green") : "";
+      const classe = player.classe ? ` (${player.classe})` : "";
       console.log(
-        `${player.name}${active}: Nív ${player.level}, Poder ${player.power}, Mão: ${player.handSize}`
+        `${player.name}${classe}${active}: Nív ${player.level}, Poder ${player.power}, Mão: ${player.handSize}`
       );
 
       if (player.equipped.length > 0) {
@@ -239,13 +291,14 @@ export class Renderer {
     console.log();
   }
 
-  renderHand(hand: Card[]): void {
-    console.log(colorize("\n=== Sua mão ===", "bright"));
+  // Each card is drawn with its hand number
+  renderHand(hand: [number, Card][], title = "=== Sua mão ==="): void {
+    console.log(colorize(`\n${title}`, "bright"));
 
     if (hand.length === 0) {
       console.log(colorize("(vazia)", "dim"));
     } else {
-      printCards(hand, true);
+      printCards(hand.map(([, card]) => card), hand.map(([n]) => n));
     }
 
     console.log();
@@ -268,9 +321,15 @@ export class Renderer {
     console.log();
   }
 
-  renderAll(state: StateMessage, hand: Card[]): void {
+  renderAll(state: StateMessage, hand: [number, Card][], myId?: string): void {
     this.renderTable(state);
     this.renderPlayers(state);
+    const me = state.players.find((p) => p.id === myId);
+    if (me) {
+      console.log(colorize("=== Sua ficha ===", "bright"));
+      for (const line of renderFicha(me.equipped, me.classe)) console.log(`  ${line}`);
+      console.log();
+    }
     this.renderHand(hand);
   }
 

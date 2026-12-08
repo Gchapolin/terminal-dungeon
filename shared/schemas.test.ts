@@ -1,6 +1,6 @@
 import { describe, it, expect, expectTypeOf } from "vitest";
 import type { z } from "zod";
-import { ClientMessageSchema, parseClientMessage } from "./schemas.js";
+import { ClientMessageSchema, DoorsDeckSchema, TreasuresDeckSchema, parseClientMessage } from "./schemas.js";
 import type { ClientMessage } from "./types.js";
 
 // Every message the real client sends (client/net.ts, client/commands.ts), plus the rest of ClientMessage.
@@ -70,5 +70,25 @@ describe("parseClientMessage", () => {
   it("returns null for malformed messages and invalid JSON", () => {
     for (const m of invalid) expect(parseClientMessage(JSON.stringify(m))).toBeNull();
     expect(parseClientMessage("{nao e json")).toBeNull();
+  });
+});
+
+describe("classes, slots e novas acoes", () => {
+  it("aceita carta de classe com nome conhecido e recusa nome desconhecido", () => {
+    const deck = (name: string) => ({ deck: { kind: "doors", id: "x", name: "x", version: 1, language: "pt",
+      cards: [{ id: "C001", tier: 1, type: "class", name, text: "t" }] } });
+    expect(DoorsDeckSchema.safeParse(deck("Guerreiro")).success).toBe(true);
+    expect(DoorsDeckSchema.safeParse(deck("Paladino")).success).toBe(false);
+  });
+  it("item exige slot valido", () => {
+    const deck = (extra: object) => ({ deck: { kind: "treasures", id: "x", name: "x", version: 1, language: "pt",
+      cards: [{ id: "T1", tier: 1, type: "item", name: "Elmo", bonus: 1, text: "t", ...extra }] } });
+    expect(TreasuresDeckSchema.safeParse(deck({ slot: "cabeca" })).success).toBe(true);
+    expect(TreasuresDeckSchema.safeParse(deck({})).success).toBe(false);
+    expect(TreasuresDeckSchema.safeParse(deck({ slot: "headgear" })).success).toBe(false);
+  });
+  it("ACTION aceita HAB, ATRAPALHAR, PASSO e cardIds", () => {
+    for (const kind of ["HAB", "ATRAPALHAR", "PASSO"])
+      expect(parseClientMessage(JSON.stringify({ t: "ACTION", kind, cardIds: ["a", "b"] }))).not.toBeNull();
   });
 });

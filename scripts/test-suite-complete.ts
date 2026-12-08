@@ -56,7 +56,8 @@ class GameTestHelper {
       this.playerNames,
       this.doorDeck,
       this.treasureDeck,
-      this.lobby.manifest
+      this.lobby.manifest,
+      { janelaMs: 0 } // scripted players never pass: no combat window
     );
   }
 

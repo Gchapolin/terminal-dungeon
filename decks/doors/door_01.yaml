@@ -42,6 +42,7 @@ deck:
       tier: 1
       type: monster
       name: "Esqueleto"
+      tags: [morto-vivo]
       level: 2
       treasures: 1
       reward: "+1 Nível"
@@ -156,6 +157,7 @@ deck:
       tier: 2
       type: monster
       name: "Vampiro"
+      tags: [morto-vivo]
       level: 10
       treasures: 3
       reward: "+1 Nível"
@@ -175,6 +177,7 @@ deck:
       tier: 2
       type: curse
       name: "Perdeu a Classe"
+      loseClass: true
       effect: "Perca todos os bônus de classe (se houver)."
       text: "Agora você é só uma pessoa comum."
 
@@ -219,6 +222,7 @@ deck:
       tier: 3
       type: monster
       name: "Rei Lich"
+      tags: [morto-vivo]
       level: 13
       treasures: 4
       reward: "+1 Nível"

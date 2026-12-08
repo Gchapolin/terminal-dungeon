@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { CARD_WIDTH, Renderer, cardBox, layoutCards, welcomeHint } from "./render.js";
+import { CARD_WIDTH, Renderer, cardBox, eventLine, layoutCards, printAbovePrompt, renderFicha, welcomeHint } from "./render.js";
 import { CommandHandler } from "./commands.js";
 import type { GameClient } from "./net.js";
 import { loadDecksFromDir } from "../shared/deck-loader.js";
@@ -22,6 +22,7 @@ const longName: ItemCard = {
   tier: 1,
   type: "item",
   name: "Esconderijo Épico de Tesouros",
+  slot: "acessorio",
   bonus: 3,
   text: "A melhor proteção que o dinheiro pode comprar.",
 };
@@ -83,7 +84,7 @@ describe("cardBox", () => {
   });
 
   it("gives armor, shields, rings and the like their own art instead of the sword", () => {
-    const item = (name: string): ItemCard => ({ id: "T", tier: 1, type: "item", name, bonus: 1, text: "x" });
+    const item = (name: string): ItemCard => ({ id: "T", tier: 1, type: "item", name, bonus: 1, text: "x", slot: "mao" });
     expect(body(cardBox(item("Espada Curta +3")))).toContain("o==[");
     for (const name of ["Armadura de Couro +1", "Escudo de Madeira +2", "Anel da Força +1", "Capa +1", "Botas da Velocidade +1"]) {
       expect(body(cardBox(item(name))), name).not.toContain("o==[");
@@ -151,7 +152,7 @@ describe("phase names", () => {
   it("shows the phase in Portuguese in the status command", () => {
     const handler = new CommandHandler({} as GameClient, new Renderer());
     handler.setMyId("p1");
-    handler.setState(state);
+    printed(() => handler.setState(state));
     expect(printed(() => handler.execute("status"))).toContain("Fase: Abrir a Porta");
   });
 });
@@ -164,5 +165,85 @@ describe("welcomeHint", () => {
   it("says the game has started once it is under way", () => {
     expect(welcomeHint("OPEN_DOOR")).toContain("O jogo começou");
     expect(welcomeHint("OPEN_DOOR")).not.toContain("em breve");
+  });
+});
+
+describe("renderHand", () => {
+  it("draws each card with the number it was given", () => {
+    const out = printed(() => new Renderer().renderHand([[4, goblin], [7, curse]]));
+    expect(out).toContain("[4]");
+    expect(out).toContain("[7]");
+    expect(out).not.toContain("[0]");
+  });
+
+  it("uses the given title", () => {
+    expect(printed(() => new Renderer().renderHand([], "Sua vez! Sua mão:"))).toContain("Sua vez! Sua mão:");
+  });
+});
+
+describe("eventLine", () => {
+  it("shows game master narration as [MESTRE] in magenta", () => {
+    const line = eventLine("Mestre: A porta range.");
+    expect(line).toContain("[MESTRE] A porta range.");
+    expect(line).not.toContain("Mestre:");
+    expect(line).toContain("\x1b[35m");
+  });
+
+  it("shows other events as [EVENTO]", () => {
+    expect(eventLine("@Ana abriu uma Porta.")).toContain("[EVENTO] @Ana abriu uma Porta.");
+  });
+});
+
+describe("printAbovePrompt", () => {
+  it("clears the prompt line, prints, then redraws the prompt keeping the typed input", () => {
+    const calls: string[] = [];
+    const out = { write: (s: string) => (calls.push(`write ${JSON.stringify(s)}`), true) } as unknown as NodeJS.WritableStream;
+    const rl = { prompt: (keep?: boolean) => calls.push(`prompt ${keep}`) };
+    printAbovePrompt(rl, out, () => calls.push("print"));
+    expect(calls).toEqual(['write "\\u001b[2K"', 'write "\\u001b[1G"', "print", "prompt true"]);
+  });
+});
+
+describe("renderFicha", () => {
+  const piece = (name: string, slot: ItemCard["slot"], bonus: number): ItemCard => ({
+    id: name,
+    tier: 1,
+    type: "item",
+    name,
+    bonus,
+    text: "x",
+    slot,
+  });
+
+  it("shows an empty sheet: a class line and 7 slots, all empty", () => {
+    const lines = renderFicha([], undefined);
+    expect(lines).toHaveLength(8);
+    expect(lines[0]).toContain("nenhuma");
+    expect(lines.filter((l) => l.includes("(vazio)"))).toHaveLength(7);
+    expect(lines.slice(1).map((l) => l.split(":")[0])).toEqual([
+      "Cabeça", "Corpo", "Pés", "Mão", "Mão", "Acessório", "Acessório",
+    ]);
+  });
+
+  it("puts a two-handed item on both hand lines and the class bonus on the class line", () => {
+    const staff = piece("Cajado do Relâmpago +7", "duas_maos", 7);
+    const lines = renderFicha([staff, piece("Elmo de Ferro +1", "cabeca", 1)], "Mago");
+    expect(lines[0]).toContain("Mago");
+    expect(lines[0]).toContain("+1");
+    expect(lines[1]).toContain("Elmo de Ferro");
+    expect(lines[4]).toContain("Cajado do Relâmpago");
+    expect(lines[5]).toContain("Cajado do Relâmpago");
+    expect(lines.filter((l) => l.includes("(vazio)"))).toHaveLength(4);
+  });
+
+  it("fills one-handed and accessory slots in order", () => {
+    const lines = renderFicha(
+      [piece("Adaga +1", "mao", 1), piece("Escudo de Madeira +1", "mao", 1), piece("Capa +1", "acessorio", 1)],
+      undefined
+    );
+    expect(lines[4]).toContain("Adaga");
+    expect(lines[5]).toContain("Escudo de Madeira");
+    expect(lines[6]).toContain("Capa");
+    expect(lines[7]).toContain("(vazio)");
   });
 });

@@ -236,6 +236,7 @@ export class GameServer {
         handSize: p.hand.length,
         equipped: p.equipped,
         isDead: p.isDead,
+        classe: p.classe?.name,
       };
     });
 

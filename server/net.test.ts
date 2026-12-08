@@ -101,3 +101,19 @@ describe("GameServer message validation", () => {
     expect(c.replies().filter((r) => r.t === "ERROR")).toHaveLength(2);
   });
 });
+
+describe("buildStateMessage", () => {
+  it("traz a classe do jogador", () => {
+    const ids = ["p1", "p2"];
+    const g = new Game(
+      ids,
+      new Map(ids.map((id) => [id, id])),
+      loaded("doors", Array.from({ length: 30 }, () => card("monster"))),
+      loaded("treasures", Array.from({ length: 30 }, () => card("item")))
+    );
+    g.state.players.p1.classe = { id: "C1", tier: 1, type: "class", name: "Mago", text: "" } as any;
+    const msg = (new GameServer(0) as any).buildStateMessage(g.state, "p1");
+    expect(msg.players.find((p: any) => p.id === "p1").classe).toBe("Mago");
+    expect(msg.players.find((p: any) => p.id === "p2").classe).toBeUndefined();
+  });
+});

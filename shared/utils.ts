@@ -3,7 +3,8 @@
 // ============================================================================
 
 import * as crypto from "crypto";
-import type { Player, ItemCard } from "./types.js";
+import type { Player } from "./types.js";
+import { bonusDeClasse } from "./classes.js";
 
 /**
  * Calculate player's total power
@@ -13,6 +14,7 @@ export function calculatePower(player: Player): number {
   for (const item of player.equipped) {
     power += item.bonus;
   }
+  power += bonusDeClasse(player.equipped, player.classe?.name);
   return power;
 }
 

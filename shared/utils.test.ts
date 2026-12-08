@@ -29,3 +29,17 @@ describe("identificadores aleatorios", () => {
     expect(codes.size).toBeGreaterThan(1);
   });
 });
+
+describe("calculatePower com classe", () => {
+  it("soma nivel, itens e bonus de classe", async () => {
+    const { calculatePower } = await import("./utils.js");
+    const mk = (name: string, bonus: number) => ({ id: name, type: "item", name, bonus, slot: "mao" });
+    const p = {
+      level: 3,
+      equipped: [mk("Espada Curta +3", 3), mk("Escudo de Madeira", 2)],
+      classe: { type: "class", name: "Guerreiro" },
+    };
+    expect(calculatePower(p as never)).toBe(10);
+    expect(calculatePower({ ...p, classe: undefined } as never)).toBe(8);
+  });
+});

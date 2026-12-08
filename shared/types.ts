@@ -7,6 +7,8 @@ export const DEFAULT_MAX_LEVEL = 15;
 export const DEFAULT_HAND_LIMIT = 5;
 export const UDP_PORT = 9999;
 export const TCP_BASE_PORT = 4000;
+export const JANELA_MS = 20_000;
+export const CARTAS_AO_VOLTAR = 3;
 
 // ============================================================================
 // DECK TYPES
@@ -15,7 +17,20 @@ export const TCP_BASE_PORT = 4000;
 export type DeckKind = "doors" | "treasures";
 export type CardTier = 1 | 2 | 3;
 
-export type DoorCardType = "monster" | "curse" | "event";
+export type Slot = "cabeca" | "corpo" | "pes" | "mao" | "duas_maos" | "acessorio";
+export type ClassName =
+  | "Guerreiro"
+  | "Cavaleiro"
+  | "Ladrão"
+  | "Bardo"
+  | "Patrulheiro"
+  | "Caçador"
+  | "Mago"
+  | "Bruxo"
+  | "Clérigo"
+  | "Xamã";
+
+export type DoorCardType = "monster" | "curse" | "event" | "class";
 export type TreasureCardType = "item" | "inst" | "levelup";
 export type CardType = DoorCardType | TreasureCardType;
 
@@ -29,6 +44,7 @@ export interface MonsterCard {
   reward: string;
   penalty?: string;
   text: string;
+  tags?: string[];
 }
 
 // Mechanical effect of a curse or event. `effect` is display text only.
@@ -38,6 +54,7 @@ export interface DoorEffect {
   treasures?: number; // treasures drawn
   lose?: "best" | "all"; // equipped items lost
   combat?: number; // power modifier for the player's next combat
+  loseClass?: boolean; // the player loses their class card
 }
 
 export interface CurseCard extends DoorEffect {
@@ -58,7 +75,15 @@ export interface EventCard extends DoorEffect {
   text?: string;
 }
 
-export type DoorCard = MonsterCard | CurseCard | EventCard;
+export interface ClassCard {
+  id: string;
+  tier: CardTier;
+  type: "class";
+  name: ClassName;
+  text: string;
+}
+
+export type DoorCard = MonsterCard | CurseCard | EventCard | ClassCard;
 
 export interface ItemCard {
   id: string;
@@ -67,6 +92,7 @@ export interface ItemCard {
   name: string;
   bonus: number;
   text: string;
+  slot: Slot;
 }
 
 export interface InstantCard {
@@ -128,6 +154,10 @@ export interface Player {
   isDead: boolean;
   levelUpsThisTurn: number;
   nextCombat?: number; // pending power modifier from a curse
+  classe?: ClassCard;
+  usosCombate: string[]; // abilities used in the current fight
+  usosTurno: string[]; // abilities used in the current turn
+  avisoLimite?: boolean;
 }
 
 export interface FightState {
@@ -140,6 +170,11 @@ export interface FightState {
   playerPower: number;
   helperPower?: number;
   monsterPower: number;
+  monsterBonus: number;
+  ultimaMudanca: number;
+  passaram: string[];
+  provocado: boolean;
+  perdeu?: boolean;
 }
 
 export interface GameState {
@@ -215,8 +250,12 @@ export interface ActionMessage {
     | "LEVELUP"
     | "DISCARD"
     | "LOOT"
-    | "END";
+    | "END"
+    | "HAB"
+    | "ATRAPALHAR"
+    | "PASSO";
   cardId?: string;
+  cardIds?: string[];
   target?: string;
   offer?: string;
   value?: number;
@@ -276,6 +315,7 @@ export interface StateMessage {
     handSize: number;
     equipped: ItemCard[];
     isDead: boolean;
+    classe?: ClassName;
   }>;
   fight?: FightState;
   turnOrder: string[];

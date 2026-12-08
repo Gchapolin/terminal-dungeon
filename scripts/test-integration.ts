@@ -57,7 +57,8 @@ async function runIntegrationTests() {
       playerNames,
       doorDeck,
       treasureDeck,
-      lobby.manifest
+      lobby.manifest,
+      { janelaMs: 0 } // scripted players never pass: no combat window
     );
     console.log(`✓ Game created with ${playerIds.length} players\n`);
 

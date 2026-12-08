@@ -1,0 +1,67 @@
+deck:
+  kind: doors
+  id: door_04
+  name: "Monstros Lendários"
+  version: 1
+  language: "pt-BR"
+  cards:
+    # ========== TIER 3 MONSTERS (Level 15-20) ==========
+    - id: D601
+      tier: 3
+      type: monster
+      name: "Hidra de Três Cabeças"
+      level: 15
+      treasures: 4
+      reward: "+2 Níveis"
+      penalty: "Descarte 3 cartas."
+      text: "Corte uma cabeça e as outras duas discutem de quem é a vez de morder."
+
+    - id: D602
+      tier: 3
+      type: monster
+      name: "Gigante das Colinas"
+      level: 16
+      treasures: 4
+      reward: "+2 Níveis"
+      penalty: "Perca 2 itens."
+      text: "Usa carvalhos como palito de dente e aldeias como brinquedo."
+
+    - id: D603
+      tier: 3
+      type: monster
+      name: "Basilisco Míope"
+      level: 17
+      treasures: 4
+      reward: "+2 Níveis"
+      penalty: "Perca 1 item e descarte 2 cartas."
+      text: "Seu olhar petrifica, mas ele nunca acerta quem está olhando."
+
+    - id: D604
+      tier: 3
+      type: monster
+      name: "Dragão de Fogo Adulto"
+      level: 18
+      treasures: 5
+      reward: "+3 Níveis"
+      penalty: "Descarte a mão inteira."
+      text: "Dorme sobre uma montanha de ouro e acorda de péssimo humor."
+
+    - id: D605
+      tier: 3
+      type: monster
+      name: "Titã de Ferro"
+      level: 19
+      treasures: 5
+      reward: "+3 Níveis"
+      penalty: "Perca todos os itens equipados."
+      text: "Forjado por um deus esquecido, nunca aprendeu a parar."
+
+    - id: D606
+      tier: 3
+      type: monster
+      name: "Devorador de Masmorras"
+      level: 20
+      treasures: 5
+      reward: "+3 Níveis"
+      penalty: "Volte ao Nível 1."
+      text: "Come paredes, armadilhas e aventureiros. A masmorra inteira é o jantar."

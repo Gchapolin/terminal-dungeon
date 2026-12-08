@@ -21,6 +21,7 @@ const MonsterCardSchema = z.object({
   reward: z.string(),
   penalty: z.string().optional(),
   text: z.string(),
+  tags: z.array(z.string()).optional(),
   repeat: z.number().int().min(1).optional(),
 });
 
@@ -35,6 +36,7 @@ const CurseCardSchema = z.object({
   treasures: z.number().int().min(0).optional(),
   lose: z.enum(["best", "all"]).optional(),
   combat: z.number().int().optional(),
+  loseClass: z.boolean().optional(),
   repeat: z.number().int().min(1).optional(),
 });
 
@@ -52,10 +54,22 @@ const EventCardSchema = z.object({
   repeat: z.number().int().min(1).optional(),
 });
 
+const ClassCardSchema = z.object({
+  id: z.string(),
+  tier: CardTierSchema,
+  type: z.literal("class"),
+  name: z.enum(["Guerreiro", "Cavaleiro", "Ladrão", "Bardo", "Patrulheiro", "Caçador", "Mago", "Bruxo", "Clérigo", "Xamã"]),
+  text: z.string(),
+  repeat: z.number().int().min(1).optional(),
+});
+
+const SlotSchema = z.enum(["cabeca", "corpo", "pes", "mao", "duas_maos", "acessorio"]);
+
 const DoorCardSchema = z.union([
   MonsterCardSchema,
   CurseCardSchema,
   EventCardSchema,
+  ClassCardSchema,
 ]);
 
 const ItemCardSchema = z.object({
@@ -65,6 +79,7 @@ const ItemCardSchema = z.object({
   name: z.string(),
   bonus: z.number().int(),
   text: z.string(),
+  slot: SlotSchema,
   repeat: z.number().int().min(1).optional(),
 });
 
@@ -179,8 +194,12 @@ export const ActionMessageSchema = z.object({
     "DISCARD",
     "LOOT",
     "END",
+    "HAB",
+    "ATRAPALHAR",
+    "PASSO",
   ]),
   cardId: z.string().optional(),
+  cardIds: z.array(z.string()).optional(),
   target: z.string().optional(),
   offer: z.string().optional(),
   value: z.number().optional(),

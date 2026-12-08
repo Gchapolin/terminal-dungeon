@@ -1,0 +1,66 @@
+deck:
+  kind: doors
+  id: door_03
+  name: "Classes"
+  version: 1
+  language: "pt-BR"
+  cards:
+    - id: C001
+      tier: 1
+      type: class
+      name: "Guerreiro"
+      text: "Fúria: descarte até 3 cartas e ganhe +1 de poder por carta descartada. 1 vez por combate, no seu próprio combate."
+
+    - id: C002
+      tier: 1
+      type: class
+      name: "Cavaleiro"
+      text: "Armadura de ofício: ao morrer, você mantém até 2 itens equipados. Habilidade passiva."
+
+    - id: C003
+      tier: 1
+      type: class
+      name: "Ladrão"
+      text: "Golpe pelas costas: descarte 1 carta e o atacante recebe -2, na janela do combate de outro jogador (1 vez por combate). Furto: descarte 1 carta e role d6; de 4 a 6 você pega um item equipado de outro jogador com bônus +3 ou menor, de 1 a 3 você perde 1 Nível (1 vez por turno, fora de combate)."
+
+    - id: C004
+      tier: 1
+      type: class
+      name: "Bardo"
+      text: "Inspirar: descarte 1 carta e dê +2 ao lado que enfrenta o monstro, em qualquer combate, dentro da janela. 1 vez por combate."
+
+    - id: C005
+      tier: 1
+      type: class
+      name: "Patrulheiro"
+      text: "Rastrear: veja a carta do topo da pilha de Portas e, se quiser, mande-a para o fundo. 1 vez por turno, antes de abrir a Porta."
+
+    - id: C006
+      tier: 1
+      type: class
+      name: "Caçador"
+      text: "Presa escolhida: +3 nos combates que você mesmo provocou com provoke. Habilidade passiva."
+
+    - id: C007
+      tier: 1
+      type: class
+      name: "Mago"
+      text: "Banir: descarte a mão inteira (mínimo 3 cartas) e o monstro vai embora. Você recebe os Tesouros, mas não sobe de nível. 1 vez por turno, no seu próprio combate."
+
+    - id: C008
+      tier: 1
+      type: class
+      name: "Bruxo"
+      text: "Pacto: perca 1 Nível (não vale no Nível 1) e ganhe +4, no seu próprio combate (1 vez por combate). Praga: a maldição que tira Níveis, lançada por você, tira 1 a mais."
+
+    - id: C009
+      tier: 1
+      type: class
+      name: "Clérigo"
+      text: "Expulsar mortos-vivos: contra um monstro morto-vivo, descarte até 3 cartas e ganhe +3 por carta descartada. 1 vez por combate, no seu próprio combate."
+
+    - id: C010
+      tier: 1
+      type: class
+      name: "Xamã"
+      text: "Ancestrais: +3 nos seus próprios combates enquanto você for o jogador de menor Nível (empate conta). Habilidade passiva."

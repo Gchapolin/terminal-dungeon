@@ -10,7 +10,7 @@ deck:
       tier: 1
       type: item
       name: "Varinha de Faíscas"
-      slot: weapon
+      slot: mao
       size: small
       bonus: 2
       text: "Uma varinha simples que solta faíscas."
@@ -20,7 +20,7 @@ deck:
       tier: 1
       type: item
       name: "Manto Encantado"
-      slot: armor
+      slot: acessorio
       size: big
       bonus: 1
       text: "Proteção mágica e leve."
@@ -48,9 +48,9 @@ deck:
       tier: 2
       type: item
       name: "Cajado do Relâmpago"
-      slot: weapon
+      slot: duas_maos
       size: big
-      bonus: 4
+      bonus: 7
       text: "Canaliza o poder das tempestades."
       repeat: 2
 
@@ -58,7 +58,7 @@ deck:
       tier: 2
       type: item
       name: "Escudo de Cristal"
-      slot: shield
+      slot: mao
       size: big
       bonus: 3
       text: "Escudo mágico feito de cristal puro."
@@ -78,9 +78,9 @@ deck:
       tier: 3
       type: item
       name: "Cajado do Arquimago"
-      slot: weapon
+      slot: duas_maos
       size: big
-      bonus: 6
+      bonus: 9
       text: "A arma mágica definitiva."
       repeat: 1
 
@@ -88,7 +88,7 @@ deck:
       tier: 3
       type: item
       name: "Amuleto Lendário"
-      slot: headgear
+      slot: acessorio
       size: small
       bonus: 4
       text: "Artefato antigo de imenso poder."

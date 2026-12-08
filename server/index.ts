@@ -7,6 +7,7 @@ import * as net from "net";
 import { Lobby, lobbyIdAccepted } from "./lobby.js";
 import { Game } from "./game.js";
 import { GameServer, playerView } from "./net.js";
+import { mensagensDoResultado } from "./entrega.js";
 import { DiscoveryBeacon } from "./discovery.js";
 import { loadDecksFromDir, mergeDecks } from "../shared/deck-loader.js";
 import type { LoadedDeck } from "../shared/deck-loader.js";
@@ -176,7 +177,10 @@ class ServerHost {
     const code = generateLobbyCode();
     const hostId = "p0"; // Host is player 0
 
-    this.lobby = new Lobby(lobbyId, code, hostId, name, passwordHash);
+    this.lobby = new Lobby(lobbyId, code, hostId, name, passwordHash, {
+      doors: [...this.doorDecks.keys()],
+      treasures: [...this.treasureDecks.keys()],
+    });
 
     // Find available TCP port (try base port first, then search)
     console.log(colorize("Procurando uma porta disponível...", "dim"));
@@ -768,6 +772,7 @@ class ServerHost {
       target: msg.target,
       offer: msg.offer,
       value: msg.value,
+      cardIds: msg.cardIds,
     });
 
     if (!result.success) {
@@ -777,13 +782,13 @@ class ServerHost {
       });
     }
 
-    // Broadcast events
-    for (const event of result.events) {
-      this.server?.broadcast({
-        t: "EVENT",
-        msg: event.replace("@you", `@${this.lobby?.players.get(playerId)?.name}`),
-      });
-    }
+    // Public events go to everyone; private ones only to who acted
+    const { publicas, privadas } = mensagensDoResultado(
+      result,
+      this.lobby?.players.get(playerId)?.name ?? playerId
+    );
+    for (const msg of publicas) this.server?.broadcast({ t: "EVENT", msg });
+    for (const msg of privadas) this.server?.send(playerId, { t: "EVENT", msg });
 
     // Broadcast state if changed
     if (result.stateChanged) {

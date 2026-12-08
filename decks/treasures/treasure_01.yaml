@@ -10,6 +10,7 @@ deck:
       tier: 1
       type: item
       name: "Adaga +2"
+      slot: mao
       bonus: 2
       text: "Uma lâmina pequena, mas afiada."
       repeat: 2
@@ -18,6 +19,7 @@ deck:
       tier: 1
       type: item
       name: "Espada Curta +3"
+      slot: mao
       bonus: 3
       text: "A arma padrão de todo aventureiro."
       repeat: 2
@@ -26,6 +28,7 @@ deck:
       tier: 1
       type: item
       name: "Armadura de Couro +1"
+      slot: corpo
       bonus: 1
       text: "Proteção básica."
       repeat: 2
@@ -34,6 +37,7 @@ deck:
       tier: 1
       type: item
       name: "Escudo de Madeira +2"
+      slot: mao
       bonus: 2
       text: "Bloqueia alguns golpes."
 
@@ -41,6 +45,7 @@ deck:
       tier: 1
       type: item
       name: "Elmo de Ferro +1"
+      slot: cabeca
       bonus: 1
       text: "Protege o seu coco."
 
@@ -48,6 +53,7 @@ deck:
       tier: 1
       type: item
       name: "Botas da Velocidade +1"
+      slot: pes
       bonus: 1
       text: "Corra mais rápido, lute melhor."
 
@@ -55,6 +61,7 @@ deck:
       tier: 1
       type: item
       name: "Anel da Força +1"
+      slot: acessorio
       bonus: 1
       text: "Dá uma sensação de poder."
       repeat: 2
@@ -63,6 +70,7 @@ deck:
       tier: 1
       type: item
       name: "Capa +1"
+      slot: acessorio
       bonus: 1
       text: "Estilosa e protetora."
 
@@ -105,22 +113,25 @@ deck:
     - id: T100
       tier: 2
       type: item
-      name: "Espada Longa +4"
-      bonus: 4
+      name: "Espada Longa +7"
+      slot: duas_maos
+      bonus: 7
       text: "Uma lâmina finamente forjada."
       repeat: 2
 
     - id: T101
       tier: 2
       type: item
-      name: "Machado de Batalha +5"
-      bonus: 5
+      name: "Machado de Batalha +8"
+      slot: duas_maos
+      bonus: 8
       text: "Pesado e devastador."
 
     - id: T102
       tier: 2
       type: item
       name: "Cota de Malha +3"
+      slot: corpo
       bonus: 3
       text: "Proteção de metal maciço."
 
@@ -128,6 +139,7 @@ deck:
       tier: 2
       type: item
       name: "Escudo de Aço +4"
+      slot: mao
       bonus: 4
       text: "Desvia danos sérios."
 
@@ -135,6 +147,7 @@ deck:
       tier: 2
       type: item
       name: "Elmo Encantado +3"
+      slot: cabeca
       bonus: 3
       text: "Brilha de tanta magia."
 
@@ -142,6 +155,7 @@ deck:
       tier: 2
       type: item
       name: "Botas do Chute +3"
+      slot: pes
       bonus: 3
       text: "Para quando é hora de distribuir chutes."
 
@@ -149,6 +163,7 @@ deck:
       tier: 2
       type: item
       name: "Anel do Poder +2"
+      slot: acessorio
       bonus: 2
       text: "Não é O anel, mas ainda é bom."
       repeat: 2
@@ -157,6 +172,7 @@ deck:
       tier: 2
       type: item
       name: "Manoplas da Força +3"
+      slot: acessorio
       bonus: 3
       text: "Aperto esmagador incluso."
 
@@ -206,21 +222,24 @@ deck:
     - id: T200
       tier: 3
       type: item
-      name: "Espada Lendária +7"
-      bonus: 7
+      name: "Espada Lendária +10"
+      slot: duas_maos
+      bonus: 10
       text: "Só os dignos podem empunhá-la."
 
     - id: T201
       tier: 3
       type: item
-      name: "Mata-Dragões +8"
-      bonus: 8
+      name: "Mata-Dragões +11"
+      slot: duas_maos
+      bonus: 11
       text: "Forjada para matar dragões."
 
     - id: T202
       tier: 3
       type: item
       name: "Armadura de Placas +5"
+      slot: corpo
       bonus: 5
       text: "A melhor proteção que o dinheiro pode comprar."
 
@@ -228,6 +247,7 @@ deck:
       tier: 3
       type: item
       name: "Escudo de Torre +6"
+      slot: mao
       bonus: 6
       text: "Uma fortaleza ambulante."
 
@@ -235,6 +255,7 @@ deck:
       tier: 3
       type: item
       name: "Coroa dos Reis +4"
+      slot: cabeca
       bonus: 4
       text: "Liderança e poder."
 
@@ -242,6 +263,7 @@ deck:
       tier: 3
       type: item
       name: "Botas da Levitação +4"
+      slot: pes
       bonus: 4
       text: "Ande no ar."
 
@@ -249,6 +271,7 @@ deck:
       tier: 3
       type: item
       name: "Amuleto da Invencibilidade +5"
+      slot: acessorio
       bonus: 5
       text: "Deixa você quase imparável."
 

@@ -36,7 +36,6 @@ export class GameClient {
       this.socket = net.createConnection(
         { host: this.host, port: this.port },
         () => {
-          this.reconnectAttempts = 0;
           this.startPingInterval();
           if (this.onConnect) {
             this.onConnect();
@@ -117,7 +116,12 @@ export class GameClient {
         const message = JSON.parse(line) as ServerMessage;
         if (message.t === "CHALLENGE") {
           this.onChallenge?.(message.nonce);
-        } else if (this.onMessage) {
+          continue;
+        }
+        // Count reconnects again only once the server accepts the login,
+        // not on every TCP connect: a server that refuses it would be retried forever
+        if (message.t === "WELCOME") this.reconnectAttempts = 0;
+        if (this.onMessage) {
           this.onMessage(message);
         }
       } catch (err) {

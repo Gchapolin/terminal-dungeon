@@ -3,8 +3,10 @@
 // ============================================================================
 
 import type { GameClient } from "./net.js";
-import { phaseName, type Renderer } from "./render.js";
-import type { GameState, StateMessage, Card } from "../shared/types.js";
+import { mestreLine, phaseName, renderFicha, type Renderer } from "./render.js";
+import { NumberedHand, describeCard, nextStepHint, type Table } from "./hand.js";
+import { DEFAULT_HAND_LIMIT, DEFAULT_MAX_LEVEL } from "../shared/types.js";
+import type { StateMessage, Card } from "../shared/types.js";
 import { colorize, findClosestCommand } from "../shared/utils.js";
 
 const ALL_COMMANDS = [
@@ -26,12 +28,18 @@ const ALL_COMMANDS = [
   "end",
   "fight",
   "flee",
+  "hab",
+  "atrapalhar",
+  "passo",
   "help",
   "accept",
   "decline",
   "mod",
   "hand",
   "show",
+  "descricao",
+  "descrição",
+  "desc",
   "play",
   "equip",
   "unequip",
@@ -46,9 +54,10 @@ const ALL_COMMANDS = [
 export class CommandHandler {
   private client: GameClient;
   private renderer: Renderer;
-  private myHand: Card[] = [];
+  private hand = new NumberedHand();
   private myId?: string;
   private currentState?: StateMessage;
+  private hintKey?: string; // active player and phase of the last hint
 
   constructor(client: GameClient, renderer: Renderer) {
     this.client = client;
@@ -59,12 +68,39 @@ export class CommandHandler {
     this.myId = id;
   }
 
+  // The hand the game starts (or is rejoined) with: its cards are not announced as new
   setHand(hand: Card[]): void {
-    this.myHand = hand;
+    this.hand.set(hand);
   }
 
+  // Shows the hand when my turn starts or ends or new cards arrive, and the
+  // Mestre's next-step hint whenever my turn's phase changes
   setState(state: StateMessage): void {
+    const prev = this.currentState;
     this.currentState = state;
+    const wasMine = !!prev && prev.active === this.myId;
+    const isMine = state.active === this.myId;
+    const added = state.yourHand ? this.hand.set(state.yourHand) : [];
+
+    const notes: string[] = [];
+    if (isMine && !wasMine) {
+      this.hand.renumber();
+      notes.push("Sua vez!");
+    }
+    if (prev && added.length > 0) notes.push(`Cartas novas: ${added.map((c) => c.name).join(", ")}.`);
+    if (wasMine && !isMine) notes.push("Seu turno acabou.");
+    if (notes.length > 0) this.renderer.renderHand(this.hand.entries(), `${notes.join(" ")} Sua mão:`);
+
+    const key = `${state.active}|${state.phase}`;
+    const table = this.table();
+    const hint = key !== this.hintKey && table ? nextStepHint(table) : undefined;
+    if (hint) console.log(mestreLine(hint));
+    this.hintKey = key;
+  }
+
+  private table(): Table | undefined {
+    if (!this.currentState || !this.myId) return undefined;
+    return { state: this.currentState, myId: this.myId, hand: this.hand.entries() };
   }
 
   execute(input: string): boolean {
@@ -122,7 +158,7 @@ export class CommandHandler {
           break;
         case "provoke":
           if (args.length === 0) {
-            console.log(colorize("Uso: provoke <id ou índice da carta>", "yellow"));
+            console.log(colorize("Uso: provoke <número da carta>", "yellow"));
           } else {
             const cardId = this.getCardIdFromIndexOrId(args[0]);
             if (!cardId) {
@@ -156,9 +192,18 @@ export class CommandHandler {
         case "decline":
           this.client.send({ t: "ACTION", kind: "DECLINE" });
           break;
+        case "hab":
+          this.cmdHab(args);
+          break;
+        case "atrapalhar":
+          this.cmdAtrapalhar(args);
+          break;
+        case "passo":
+          this.client.send({ t: "ACTION", kind: "PASSO" });
+          break;
         case "mod":
           if (args.length === 0) {
-            console.log(colorize("Uso: mod <id ou índice da carta>", "yellow"));
+            console.log(colorize("Uso: mod <número da carta>", "yellow"));
           } else {
             const cardId = this.getCardIdFromIndexOrId(args[0]);
             if (!cardId) {
@@ -175,30 +220,20 @@ export class CommandHandler {
 
         // Hand/Cards
         case "hand":
-          this.renderer.renderHand(this.myHand);
+          this.renderer.renderHand(this.hand.entries());
           break;
+        case "descricao":
+        case "descrição":
+        case "desc":
         case "show":
-          this.cmdShow(args);
+          this.cmdDescribe(args);
           break;
         case "play":
-          if (args.length === 0) {
-            console.log(colorize("Uso: play <id ou índice da carta>", "yellow"));
-          } else {
-            const cardId = this.getCardIdFromIndexOrId(args[0]);
-            if (!cardId) {
-              console.log(colorize(`Carta '${args[0]}' não encontrada na sua mão.`, "red"));
-            } else {
-              this.client.send({
-                t: "ACTION",
-                kind: "PLAY",
-                cardId,
-              });
-            }
-          }
+          this.cmdPlay(args);
           break;
         case "equip":
           if (args.length === 0) {
-            console.log(colorize("Uso: equip <id ou índice da carta>", "yellow"));
+            console.log(colorize("Uso: equip <número da carta>", "yellow"));
           } else {
             const cardId = this.getCardIdFromIndexOrId(args[0]);
             if (!cardId) {
@@ -227,20 +262,7 @@ export class CommandHandler {
           this.client.send({ t: "ACTION", kind: "LEVELUP" });
           break;
         case "discard":
-          if (args.length === 0) {
-            console.log(colorize("Uso: discard <id ou índice da carta>", "yellow"));
-          } else {
-            const cardId = this.getCardIdFromIndexOrId(args[0]);
-            if (!cardId) {
-              console.log(colorize(`Carta '${args[0]}' não encontrada na sua mão.`, "red"));
-            } else {
-              this.client.send({
-                t: "ACTION",
-                kind: "DISCARD",
-                cardId,
-              });
-            }
-          }
+          this.cmdDiscard(args);
           break;
 
         // Views
@@ -274,8 +296,13 @@ export class CommandHandler {
       console.log(colorize("\n=== Comandos ===", "bright"));
       console.log("Gerais: help, chat, whisper, rules, status, quit, feedback");
       console.log("Turno: open, provoke, loot, end");
-      console.log("Combate: fight, flee, accept, decline, mod");
-      console.log("Cartas: hand, show, play, equip, unequip, levelup, discard");
+      console.log("Combate: fight, flee, accept, decline, mod, passo");
+      console.log("  hab [n...] [@jogador]: habilidade da classe (n: cartas a descartar; hab fundo: Patrulheiro)");
+      console.log("  atrapalhar <n>: joga uma carta de bônus a favor do Monstro de outro jogador");
+      console.log("  passo: avisa que você não vai mais agir na janela do combate");
+      console.log("Cartas: hand, descricao (desc), play, equip, unequip, levelup, discard");
+      console.log("  discard <n> [n...]: descarta uma ou mais cartas");
+      console.log("  descricao <n>: explica a carta [n] da sua mão e como usá-la agora");
       console.log("Visualização: view [players|table|hand|feed|all], inspect, follow, unfollow");
       console.log("\nDigite 'help <comando>' para detalhes.");
       console.log();
@@ -285,6 +312,52 @@ export class CommandHandler {
       console.log("(Ajuda detalhada ainda não implementada)");
       console.log();
     }
+  }
+
+  // hab [n...] [@jogador] | hab fundo
+  private cmdHab(args: string[]): void {
+    if (args.length === 1 && args[0].toLowerCase() === "fundo") {
+      this.client.send({ t: "ACTION", kind: "HAB", target: "fundo" });
+      return;
+    }
+    const at = args.filter((a) => a.startsWith("@"));
+    const cardIds = this.cardIds(args.filter((a) => !a.startsWith("@")));
+    if (!cardIds) return;
+    const target = at.map((a) => a.slice(1)).join(" ");
+    this.client.send({ t: "ACTION", kind: "HAB", cardIds, ...(target ? { target } : {}) });
+  }
+
+  private cmdAtrapalhar(args: string[]): void {
+    if (args.length === 0) {
+      console.log(colorize("Uso: atrapalhar <número da carta>", "yellow"));
+      return;
+    }
+    const cardId = this.getCardIdFromIndexOrId(args[0]);
+    if (!cardId) console.log(colorize(`Carta '${args[0]}' não encontrada na sua mão.`, "red"));
+    else this.client.send({ t: "ACTION", kind: "ATRAPALHAR", cardId });
+  }
+
+  private cmdDiscard(args: string[]): void {
+    if (args.length === 0) {
+      console.log(colorize("Uso: discard <número da carta> [número...]", "yellow"));
+      return;
+    }
+    const cardIds = this.cardIds(args);
+    if (cardIds) this.client.send({ t: "ACTION", kind: "DISCARD", cardIds });
+  }
+
+  // Ids of several hand numbers; null (after printing the error) if one is not in the hand
+  private cardIds(args: string[]): string[] | null {
+    const ids: string[] = [];
+    for (const arg of args) {
+      const id = this.getCardIdFromIndexOrId(arg);
+      if (!id) {
+        console.log(colorize(`Carta '${arg}' não encontrada na sua mão.`, "red"));
+        return null;
+      }
+      ids.push(id);
+    }
+    return ids;
   }
 
   private cmdChat(msg: string): void {
@@ -306,19 +379,106 @@ export class CommandHandler {
   }
 
   private cmdRules(): void {
+    const section = (title: string, lines: string[]) => {
+      console.log(colorize(`\n${title}`, "bright"));
+      for (const line of lines) console.log(`  ${line}`);
+    };
     console.log(colorize("\n=== Regras do Terminal Dungeon ===", "bright"));
-    console.log("Objetivo: chegar ao Nível 15 (padrão)");
-    console.log();
-    console.log("Fases do turno:");
-    console.log("  1. Abrir a Porta - revela uma carta");
-    console.log("  2. Combate (se for Monstro) ou resolver o efeito");
-    console.log("  3. Procurar Encrenca (opcional)");
-    console.log("  4. Saquear a Sala (se não houve combate)");
-    console.log("  5. Encerrar o Turno (limite da mão: 5)");
-    console.log();
-    console.log("Combate: Poder = Nível + bônus dos Itens");
-    console.log("Vence se Poder >= Nível do Monstro");
-    console.log("Fugir: tire 5 ou 6 no d6 para escapar");
+    section("OBJETIVO", [`Ser o primeiro a chegar ao Nível ${DEFAULT_MAX_LEVEL} (padrão da sala).`]);
+    section("SEU TURNO, FASE A FASE", [
+      "1. Abrir a Porta: open",
+      "   Revela uma carta de Porta. Monstro: começa um Combate.",
+      "   Maldição ou Evento: o efeito vale na hora para você.",
+      "2. Combate: fight, flee, play <n>, mod <n>",
+      "3. Procurar Encrenca (se não houve combate): provoke <n>, loot, end",
+      "4. Saquear a Sala: loot, end",
+      "5. Encerrar o Turno: end",
+      "O [MESTRE] avisa o que você pode fazer em cada fase.",
+    ]);
+    section("PODER E COMBATE", [
+      "Poder = Nível + bônus dos itens equipados + bônus de classe.",
+      "Poder do Monstro = Nível dele + modificadores.",
+      "Você vence se o seu Poder for maior que o do Monstro.",
+      "Vencer dá os Níveis escritos na recompensa (\"+2 Níveis\" dá 2)",
+      "e os tesouros do Monstro.",
+    ]);
+    section("CLASSES", [
+      "Dez classes: Guerreiro, Cavaleiro, Ladrão, Bardo, Patrulheiro,",
+      "Caçador, Mago, Bruxo, Clérigo e Xamã.",
+      "A classe é uma carta de Porta. play <n> a coloca em jogo, no seu",
+      "turno e fora de combate. Uma classe por jogador: jogar outra troca,",
+      "e armas e escudos incompatíveis com a nova voltam para a mão.",
+      "hab [n...] [@jogador]: usa a habilidade da classe. Os números são",
+      "  as cartas a descartar, quando ela pede. hab fundo: Patrulheiro.",
+      "Cada item equipado compatível com a classe dá +1 de Poder (até +3).",
+      "descricao <n> mostra a habilidade e os itens compatíveis.",
+    ]);
+    section("FICHA DE EQUIPAMENTO", [
+      "7 espaços: cabeça 1, corpo 1, pés 1, mãos 2, acessórios 2.",
+      "Item de duas mãos ocupa as duas mãos.",
+      "equip <n> num espaço cheio devolve o item mais fraco para a mão.",
+      "Só as mãos têm restrição: arma ou escudo fora da lista da sua",
+      "classe não pode ser equipado. Sem classe, qualquer arma serve.",
+      "status e view all mostram a ficha e o bônus de classe.",
+    ]);
+    section("COMBATE: JANELA, D20, DERROTA E MORTE", [
+      "Quando o Monstro aparece, abre uma janela de até 20 s para os",
+      "outros jogadores. Cada um pode:",
+      "  atrapalhar <n>: joga carta de bônus a favor do Monstro;",
+      "  help: ajudar (quem ajuda corre o mesmo risco);",
+      "  hab: usar habilidade de classe (Bardo, Ladrão);",
+      "  passo: deixar a luta seguir.",
+      "Cada mudança (carta, habilidade, ajuda) reinicia os 20 s e zera",
+      "os passos. O fight só resolve quando todos passaram ou o prazo",
+      "acabou; antes disso o jogo diz quantos segundos faltam.",
+      "Empate de Poder: d20 de cada lado, vence o maior (empate no dado",
+      "rola de novo).",
+      "Derrota: role a fuga (flee). Com 5 ou 6 você escapa. Se falhar,",
+      "perde Níveis iguais à diferença de Poder (mínimo 1, nunca abaixo",
+      "do Nível 1), não ganha Tesouro e não saqueia neste turno.",
+      "Morte: se a diferença for maior que o seu Nível, você volta ao",
+      "Nível 1 e perde itens equipados, mão e classe (o Cavaleiro mantém",
+      "até 2 itens). No seu próximo turno ganha 3 cartas de Tesouro.",
+    ]);
+    section("INSTANTÂNEOS E MODIFICADORES (só durante um combate)", [
+      "play <n>: bônus para quem luta (+2, +3...), ou fuga/vitória",
+      "  automática quando a carta diz.",
+      "mod <n>: muda o Poder do Monstro (ex.: Monstro -2).",
+      "Máximo 1 modificador por Monstro.",
+    ]);
+    section("PROCURAR ENCRENCA", [
+      "provoke <n>: luta contra um Monstro da sua mão.",
+      "Se o seu Poder já vence, o combate se resolve sozinho.",
+      "Senão, o combate fica aberto: play, mod, hab, fight ou flee.",
+    ]);
+    section("SAQUEAR", [
+      "loot: pega 1 carta de Porta virada para baixo.",
+      "Só se você não lutou neste turno.",
+    ]);
+    section("CARTAS DA MÃO", [
+      "equip <n>: equipa um Item a qualquer momento (veja a ficha).",
+      "levelup: usa uma carta de subir de nível (sem número).",
+      "  Só 1 por turno.",
+      "play <n>: joga um Evento no seu turno, fora de combate.",
+      "  O efeito vale para você.",
+      "play <n> @nome: lança uma Maldição em qualquer jogador,",
+      "  a qualquer momento.",
+      "discard <n> [n...]: descarta uma ou mais cartas.",
+    ]);
+    section("LIMITE DA MÃO", [
+      `Ao encerrar o turno você fica com no máximo ${DEFAULT_HAND_LIMIT} cartas.`,
+      "Com mais, o end avisa quantas sobram: escolha com discard <n> [n...]",
+      "ou jogue cartas. Um segundo end descarta sozinho as mais fracas",
+      "(item inútil, monstro, evento, item, classe, Subir de Nível).",
+      "O excesso vai para o jogador de menor nível",
+      "(empate: o próximo na ordem dos turnos).",
+      "Se você já é o de menor nível (ou empata), o excesso é descartado.",
+    ]);
+    section("NÚMEROS DAS CARTAS", [
+      "O número [n] no topo da carta não muda enquanto ela fica na mão.",
+      "No começo do seu turno a mão é renumerada a partir de 0.",
+      "descricao <n>: explica a carta e se dá para usá-la agora.",
+    ]);
     console.log();
   }
 
@@ -337,66 +497,56 @@ export class CommandHandler {
     console.log(colorize("\n=== Seu status ===", "bright"));
     console.log(`Nome: ${me.name}`);
     console.log(`Nível: ${me.level}`);
-    console.log(`Poder: ${me.power}`);
+    const itens = me.equipped.reduce((sum, i) => sum + i.bonus, 0);
+    const classe = me.power - me.level - itens;
+    console.log(`Poder: ${me.power} (Nível ${me.level}, itens +${itens}, classe +${classe})`);
+    for (const line of renderFicha(me.equipped, me.classe)) console.log(`  ${line}`);
     console.log(`Mão: ${me.handSize} cartas`);
     console.log(`Fase: ${phaseName(this.currentState.phase)}`);
     console.log(`Sua vez: ${this.currentState.active === this.myId ? "Sim" : "Não"}`);
     console.log();
   }
 
-  /**
-   * Helper to get card ID from index or ID string
-   * Returns null if not found
-   */
+  // Card id from its hand number or its id; null if it is not in the hand
   private getCardIdFromIndexOrId(idOrIndex: string): string | null {
-    // Try as index first
-    const index = parseInt(idOrIndex);
-    if (!isNaN(index) && index >= 0 && index < this.myHand.length) {
-      return this.myHand[index].id;
-    }
-
-    // Try as ID
-    const card = this.myHand.find((c) => c.id === idOrIndex);
-    return card ? card.id : null;
+    return this.hand.find(idOrIndex)?.[1].id ?? null;
   }
 
-  private cmdShow(args: string[]): void {
+  // play <n> [@nome]: a curse needs a target, sent without the '@'
+  private cmdPlay(args: string[]): void {
     if (args.length === 0) {
-      console.log(colorize("Uso: show <id ou índice da carta>", "yellow"));
+      console.log(colorize("Uso: play <número da carta> [@jogador]", "yellow"));
       return;
     }
-
-    const idOrIndex = args[0];
-    let card: Card | undefined;
-
-    // Try as index first
-    const index = parseInt(idOrIndex);
-    if (!isNaN(index) && index >= 0 && index < this.myHand.length) {
-      card = this.myHand[index];
-    } else {
-      // Try as ID
-      card = this.myHand.find((c) => c.id === idOrIndex);
-    }
-
-    if (!card) {
-      console.log(colorize(`Carta '${idOrIndex}' não encontrada.`, "red"));
+    const entry = this.hand.find(args[0]);
+    if (!entry) {
+      console.log(colorize(`Carta '${args[0]}' não encontrada na sua mão.`, "red"));
       return;
     }
+    const [n, card] = entry;
+    const target = args.slice(1).join(" ").replace(/^@/, "");
+    if (card.type === "curse" && !target) {
+      console.log(colorize(`${card.name} é uma Maldição: diga em quem lançar.`, "yellow"));
+      const other = this.currentState?.players.find((p) => p.id !== this.myId)?.name ?? "nome";
+      console.log(colorize(`Uso: play ${n} @jogador (por exemplo: play ${n} @${other})`, "yellow"));
+      return;
+    }
+    this.client.send({ t: "ACTION", kind: "PLAY", cardId: card.id, ...(target ? { target } : {}) });
+  }
 
-    console.log(colorize(`\n${card.name}`, "bright"));
-    console.log(`Tipo: ${card.type}, Tier: ${card.tier}`);
-    if ("level" in card) {
-      console.log(`Nível: ${card.level}, Tesouros: ${(card as any).treasures}`);
+  private cmdDescribe(args: string[]): void {
+    if (args.length === 0) {
+      console.log(colorize("Uso: descricao <número da carta>", "yellow"));
+      return;
     }
-    if ("bonus" in card) {
-      console.log(`Bônus: +${(card as any).bonus}`);
+    const entry = this.hand.find(args[0]);
+    if (!entry) {
+      console.log(colorize(`Carta '${args[0]}' não encontrada na sua mão.`, "red"));
+      return;
     }
-    if ("effect" in card) {
-      console.log(`Efeito: ${(card as any).effect}`);
-    }
-    if (card.text) {
-      console.log(`Texto: ${card.text}`);
-    }
+    const [title, ...lines] = describeCard(entry[1], entry[0], this.table());
+    console.log(colorize(`\n${title}`, "bright"));
+    for (const line of lines) console.log(line);
     console.log();
   }
 
@@ -423,7 +573,7 @@ export class CommandHandler {
         this.renderer.renderTable(this.currentState);
         break;
       case "hand":
-        this.renderer.renderHand(this.myHand);
+        this.renderer.renderHand(this.hand.entries());
         break;
       case "feed": {
         const count = args[1] ? parseInt(args[1]) : 10;
@@ -431,7 +581,7 @@ export class CommandHandler {
         break;
       }
       case "all":
-        this.renderer.renderAll(this.currentState, this.myHand);
+        this.renderer.renderAll(this.currentState, this.hand.entries(), this.myId);
         break;
       default:
         console.log(colorize(`Visualização desconhecida: ${subcommand}`, "yellow"));

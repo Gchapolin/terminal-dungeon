@@ -82,3 +82,17 @@ describe("Lobby.findPlayerId (destino do sussurro)", () => {
     expect(lobby.findPlayerId("@Ninguem")).toBeUndefined();
   });
 });
+
+describe("Lobby decks padrao", () => {
+  it("usa door_01 e treasure_01 sem o parametro", async () => {
+    const l = new Lobby("L", "C", "p0", "Host", await hashPassword("x"));
+    expect(l.selectedDecks).toEqual({ doors: ["door_01"], treasures: ["treasure_01"] });
+  });
+
+  it("aceita baralhos escolhidos no construtor", async () => {
+    const decks = { doors: ["door_01", "door_03"], treasures: ["treasure_01"] };
+    const l = new Lobby("L", "C", "p0", "Host", await hashPassword("x"), decks);
+    expect(l.selectedDecks.doors).toEqual(["door_01", "door_03"]);
+    expect(l.selectedDecks.treasures).toEqual(["treasure_01"]);
+  });
+});

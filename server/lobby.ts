@@ -38,7 +38,8 @@ export class Lobby {
     code: string,
     hostId: string,
     hostName: string,
-    passwordHash: string
+    passwordHash: string,
+    decks?: { doors: string[]; treasures: string[] }
   ) {
     this.lobbyId = lobbyId;
     this.code = code;
@@ -49,7 +50,7 @@ export class Lobby {
     this.players.set(hostId, { id: hostId, name: hostName });
 
     // Default deck selection (backwards compatible - single deck)
-    this.selectedDecks = { doors: ["door_01"], treasures: ["treasure_01"] };
+    this.selectedDecks = decks ?? { doors: ["door_01"], treasures: ["treasure_01"] };
 
     // Default manifest
     this.manifest = {

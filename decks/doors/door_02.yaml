@@ -6,10 +6,11 @@ deck:
   language: "pt-BR"
   cards:
     # ========== TIER 1 MONSTERS ==========
-    - id: D101
+    - id: D501
       tier: 1
       type: monster
       name: "Zumbi"
+      tags: [morto-vivo]
       level: 2
       treasures: 1
       reward: "+1 Nível"
@@ -17,10 +18,11 @@ deck:
       text: "Morto-vivo lento, mas implacável."
       repeat: 2
 
-    - id: D102
+    - id: D502
       tier: 1
       type: monster
       name: "Esqueleto Guerreiro"
+      tags: [morto-vivo]
       level: 3
       treasures: 1
       reward: "+1 Nível"
@@ -28,7 +30,7 @@ deck:
       text: "Ossos que se recusam a descansar."
       repeat: 2
 
-    - id: D103
+    - id: D503
       tier: 1
       type: curse
       name: "Maldição da Fraqueza"
@@ -38,10 +40,11 @@ deck:
       repeat: 1
 
     # ========== TIER 2 MONSTERS ==========
-    - id: D104
+    - id: D504
       tier: 2
       type: monster
       name: "Cria de Vampiro"
+      tags: [morto-vivo]
       level: 6
       treasures: 2
       reward: "+2 Níveis"
@@ -49,10 +52,11 @@ deck:
       text: "Vampiro menor em busca de sangue."
       repeat: 2
 
-    - id: D105
+    - id: D505
       tier: 2
       type: monster
       name: "Carniçal"
+      tags: [morto-vivo]
       level: 7
       treasures: 2
       reward: "+2 Níveis"
@@ -60,19 +64,21 @@ deck:
       text: "Horror devorador de carne."
       repeat: 1
 
-    - id: D106
+    - id: D506
       tier: 2
       type: curse
       name: "Maldição da Tumba"
-      effect: "Todos os itens equipados ficam amaldiçoados."
+      effect: "Os itens equipados ficam amaldiçoados: -3 de poder no próximo combate."
+      combat: -3
       text: "Todos os itens equipados ficam amaldiçoados."
       repeat: 1
 
     # ========== TIER 3 MONSTERS ==========
-    - id: D107
+    - id: D507
       tier: 3
       type: monster
       name: "Lich"
+      tags: [morto-vivo]
       level: 12
       treasures: 3
       reward: "+3 Níveis"
@@ -80,10 +86,11 @@ deck:
       text: "Feiticeiro morto-vivo de imenso poder."
       repeat: 1
 
-    - id: D108
+    - id: D508
       tier: 3
       type: monster
       name: "Cavaleiro da Morte"
+      tags: [morto-vivo]
       level: 14
       treasures: 4
       reward: "+3 Níveis"

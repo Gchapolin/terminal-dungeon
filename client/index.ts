@@ -4,7 +4,7 @@
 
 import * as readline from "readline";
 import { GameClient } from "./net.js";
-import { Renderer, welcomeHint } from "./render.js";
+import { Renderer, eventLine, printAbovePrompt, welcomeHint } from "./render.js";
 import { CommandHandler } from "./commands.js";
 import { ClientDiscovery } from "./discovery.js";
 import type {
@@ -12,7 +12,7 @@ import type {
   StateMessage,
   EventMessage,
   ErrorMessage,
-  Card,
+  ServerMessage,
 } from "../shared/types.js";
 import { colorize, hashPassword } from "../shared/utils.js";
 import { GAME_VERSION } from "../shared/types.js";
@@ -24,7 +24,6 @@ class TerminalDungeonClient {
   private commandHandler?: CommandHandler;
   private discovery: ClientDiscovery;
   private myId?: string;
-  private myHand: Card[] = [];
   private connected = false;
   private reconnectAttempts = 0;
 
@@ -239,7 +238,7 @@ class TerminalDungeonClient {
     this.client.onMessage = (msg) => this.handleServerMessage(msg);
     // The server opens every connection with a CHALLENGE; JOIN must wait for its nonce
     this.client.onChallenge = (nonce) => {
-      console.log(colorize("Conectado!", "green"));
+      this.printAsync(() => console.log(colorize("Conectado!", "green")));
       
       // Try REJOIN first if we have a session token, otherwise JOIN
       if (this.reconnectAttempts > 0 && this.client) {
@@ -253,7 +252,7 @@ class TerminalDungeonClient {
       }
     };
     this.client.onDisconnect = () => {
-      console.log(colorize("Desconectado do servidor.", "red"));
+      this.printAsync(() => console.log(colorize("Desconectado do servidor.", "red")));
       this.connected = false;
       this.reconnectAttempts++;
     };
@@ -306,7 +305,7 @@ class TerminalDungeonClient {
     this.client.onMessage = (msg) => this.handleServerMessage(msg);
     // The server opens every connection with a CHALLENGE; JOIN must wait for its nonce
     this.client.onChallenge = (nonce) => {
-      console.log(colorize("Conectado!", "green"));
+      this.printAsync(() => console.log(colorize("Conectado!", "green")));
       
       // Try REJOIN first if we have a session token, otherwise JOIN
       if (this.reconnectAttempts > 0 && this.client) {
@@ -320,7 +319,7 @@ class TerminalDungeonClient {
       }
     };
     this.client.onDisconnect = () => {
-      console.log(colorize("Desconectado do servidor.", "red"));
+      this.printAsync(() => console.log(colorize("Desconectado do servidor.", "red")));
       this.connected = false;
       this.reconnectAttempts++;
     };
@@ -348,13 +347,24 @@ class TerminalDungeonClient {
     console.log("  flee           - Tenta fugir");
     console.log("  end            - Encerra o turno");
     console.log("  hand           - Mostra sua mão");
+    console.log("  descricao <n>  - Explica a carta [n] e como usá-la");
     console.log("  view [o quê]   - Mostra o estado do jogo");
     console.log("  chat <msg>     - Chat público");
     console.log("\nDigite 'help <comando>' para detalhes.");
     console.log();
   }
 
-  private handleServerMessage(msg: any): void {
+  // Server output arrives while the prompt is on screen
+  private printAsync(print: () => void): void {
+    printAbovePrompt(this.rl, process.stdout, print);
+  }
+
+  private handleServerMessage(msg: ServerMessage): void {
+    if (msg.t === "PONG") return; // keep-alive, prints nothing
+    this.printAsync(() => this.dispatch(msg));
+  }
+
+  private dispatch(msg: ServerMessage): void {
     switch (msg.t) {
       case "WELCOME":
         this.handleWelcome(msg as WelcomeMessage);
@@ -367,9 +377,6 @@ class TerminalDungeonClient {
         break;
       case "ERROR":
         this.handleError(msg as ErrorMessage);
-        break;
-      case "PONG":
-        // Keep-alive
         break;
       default:
         console.log(colorize(`Tipo de mensagem desconhecido: ${msg.t}`, "yellow"));
@@ -385,15 +392,9 @@ class TerminalDungeonClient {
       this.client.setSessionToken(msg.sessionToken);
     }
 
-    // Extract my hand from state
-    const me = msg.state.players[msg.you];
-    if (me) {
-      this.myHand = me.hand;
-    }
-
     this.commandHandler = new CommandHandler(this.client!, this.renderer);
     this.commandHandler.setMyId(msg.you);
-    this.commandHandler.setHand(this.myHand);
+    this.commandHandler.setHand(msg.state.players[msg.you]?.hand ?? []);
 
     console.log(colorize("\n✓ Bem-vindo ao jogo!", "green"));
     console.log(`Seu ID: ${msg.you}`);
@@ -407,17 +408,8 @@ class TerminalDungeonClient {
   }
 
   private handleState(msg: StateMessage): void {
-    // Update my hand from the state if provided
-    if (msg.yourHand) {
-      this.myHand = msg.yourHand;
-      if (this.commandHandler) {
-        this.commandHandler.setHand(this.myHand);
-      }
-    }
-
-    if (this.commandHandler) {
-      this.commandHandler.setState(msg);
-    }
+    // Also updates my hand and prints the automatic hand and hints
+    this.commandHandler?.setState(msg);
     this.renderer.updateState(msg);
   }
 
@@ -437,7 +429,7 @@ class TerminalDungeonClient {
 
     // Always print events to console (unless in follow mode)
     if (this.renderer.getFollowMode() !== "feed") {
-      console.log(colorize(`[EVENTO] ${event}`, "cyan"));
+      console.log(eventLine(event));
     }
   }
 
