@@ -81,6 +81,43 @@ describe("jogar classe", () => {
     expect(calculatePower(p)).toBe(p.level + p.equipped.reduce((s, i) => s + i.bonus, 0) + bonusDeClasse(p.equipped, p.classe?.name));
   });
 
+  it("a primeira classe tambem devolve arma incompativel para a mao, e o Mestre avisa", () => {
+    const g = setup();
+    const p = g.state.players.p1;
+    const espada = item(3, "mao", "Espada Curta +3");
+    const elmo = item(1, "cabeca", "Elmo de Ferro +1");
+    p.equipped = [espada, elmo];
+    const r = act(g, "p1", "PLAY", { cardId: give(g, "p1", classe("Clérigo")) });
+    expect(r.success).toBe(true);
+    expect(p.equipped.map((i) => i.id)).toEqual([elmo.id]);
+    expect(p.hand.map((c) => c.id)).toContain(espada.id);
+    expect(r.events).toContain("Voltaram para a mão: Espada Curta +3.");
+    const falas = r.events.filter((e) => e.startsWith("Mestre: "));
+    expect(falas.some((f) => f.includes("Clérigo") && f.includes("1 carta"))).toBe(true);
+  });
+
+  it("sem item incompativel, nada volta e o Mestre nao avisa", () => {
+    const g = setup();
+    const p = g.state.players.p1;
+    p.equipped = [item(3, "mao", "Espada Curta +3")];
+    const r = act(g, "p1", "PLAY", { cardId: give(g, "p1", classe("Guerreiro")) });
+    expect(p.equipped).toHaveLength(1);
+    expect(r.events.some((e) => e.startsWith("Voltaram"))).toBe(false);
+    expect(r.events.filter((e) => e.startsWith("Mestre: "))).toHaveLength(1);
+  });
+
+  it("as falas do Mestre dizem o nome da classe, sem '?'", () => {
+    const g = setup();
+    const primeira = act(g, "p1", "PLAY", { cardId: give(g, "p1", classe("Bardo")) });
+    const fala = primeira.events.find((e) => e.startsWith("Mestre: "))!;
+    expect(fala).toContain("Bardo");
+    expect(fala).not.toContain("?");
+    const troca = act(g, "p1", "PLAY", { cardId: give(g, "p1", classe("Mago")) });
+    const falaTroca = troca.events.find((e) => e.startsWith("Mestre: "))!;
+    expect(falaTroca).toContain("Bardo");
+    expect(falaTroca).toContain("Mago");
+  });
+
   it("na fase FIGHT da erro", () => {
     const g = setup();
     g.state.doorsDeck = [monster(1)];

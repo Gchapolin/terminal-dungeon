@@ -117,6 +117,7 @@ describe("describeCard", () => {
   it("explains provoke for a monster and says whether I win it now", () => {
     const out = text(monster("m", 4), 3, table([], { phase: "OPTIONAL_TROUBLE" }));
     expect(out).toContain("provoke 3");
+    expect(out).toContain("atrapalhar 3");
     expect(out).toContain("Procurar Encrenca");
     expect(out).toContain("Seu Poder agora: 5");
     expect(out).toContain("você vence");
@@ -221,7 +222,8 @@ describe("nextStepHint", () => {
     expect(hint).toContain("mod 3");
     expect(hint).not.toContain("play 6");
     expect(hint).toContain("flee");
-    expect(hint).toContain("5 ou 6");
+    expect(hint).toContain("d20 contra o d20 do Monstro");
+    expect(hint).not.toContain("5 ou 6");
     expect(hint).toContain("fight");
   });
 
@@ -320,6 +322,26 @@ describe("nextStepHint in someone else's fight", () => {
     expect(hint).toContain("atrapalhar 2");
     expect(hint).not.toContain("atrapalhar 3");
     expect(hint).toContain("passo");
+  });
+
+  it("offers a monster from the hand to join the fight while it has no extra monster", () => {
+    const hand: HandEntry[] = [[4, monster("o", 2)]];
+    const hint = nextStepHint(table(hand, { phase: "FIGHT", active: "p2", fight: fight([]) }))!;
+    expect(hint).toContain("atrapalhar 4");
+    expect(hint).toContain("entra na luta");
+    const cheia = { ...fight([]), monstroExtra: monster("z", 1) };
+    expect(nextStepHint(table(hand, { phase: "FIGHT", active: "p2", fight: cheia }))).not.toContain("atrapalhar 4");
+  });
+
+  it("counts hinder bonuses and the extra monster in the monster's power", () => {
+    const f = { ...fight([]), monsterBonus: 2, monstroExtra: monster("z", 3) };
+    expect(nextStepHint(table([], { phase: "FIGHT", active: "p2", fight: f }))).toContain("contra o Monstro 12");
+  });
+
+  it("names who fights instead of saying 'ele'", () => {
+    const hint = nextStepHint(table([], { phase: "FIGHT", active: "p2", fight: fight([]) }))!;
+    expect(hint).toContain("Bia pode lutar");
+    expect(hint).not.toContain("ele pode lutar");
   });
 
   it("is still silent for a bystander outside a fight", () => {

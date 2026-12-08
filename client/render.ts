@@ -12,7 +12,7 @@ import type {
   Slot,
 } from "../shared/types.js";
 import { ROTULO_ESPACO, bonusDeClasse } from "../shared/classes.js";
-import { colorize, colors } from "../shared/utils.js";
+import { colorize, colors, poderDoMonstro } from "../shared/utils.js";
 
 // ============================================================================
 // CARD FRAMES - fixed-width boxes, laid out side by side
@@ -262,9 +262,9 @@ export class Renderer {
 
     if (state.fight) {
       console.log(colorize("\n--- Combate ---", "red"));
-      printCards([state.fight.monster]);
+      printCards(state.fight.monstroExtra ? [state.fight.monster, state.fight.monstroExtra] : [state.fight.monster]);
       console.log(`Poder do atacante: ${state.fight.playerPower}`);
-      console.log(`Poder do Monstro: ${state.fight.monsterPower + state.fight.modifiers}`);
+      console.log(`Poder do Monstro: ${poderDoMonstro(state.fight)}`);
       if (state.fight.helper) {
         console.log(`Ajudante: ${state.fight.helper} (Poder: ${state.fight.helperPower || 0})`);
       }

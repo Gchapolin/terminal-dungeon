@@ -4,7 +4,8 @@
 
 import { DEFAULT_HAND_LIMIT, JANELA_MS } from "../shared/types.js";
 import { CLASSES, ROTULO_ESPACO, classesCompativeis, podeEquipar } from "../shared/classes.js";
-import type { Card, FightState, InstantCard, StateMessage } from "../shared/types.js";
+import type { Card, FightState, InstantCard, MonsterCard, StateMessage } from "../shared/types.js";
+import { poderDoMonstro } from "../shared/utils.js";
 
 export type HandEntry = [number, Card];
 
@@ -68,7 +69,7 @@ const TYPE_NAMES: Record<Card["type"], string> = {
   class: "Classe",
 };
 
-const FLEE = "flee (escapa com 5 ou 6 no d6; se falhar, você perde Níveis)";
+const FLEE = "flee (d20 contra o d20 do Monstro: escapa se tirar mais; se perder, você perde Níveis)";
 const LOOT = "loot (pega 1 carta de Porta)";
 
 const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
@@ -82,7 +83,7 @@ const me = (t: Table) => t.state.players.find((p) => p.id === t.myId);
 const myPower = (t: Table) => me(t)?.power ?? 0;
 
 function fightPowers(f: FightState): { mine: number; monster: number } {
-  return { mine: f.playerPower + (f.helperPower ?? 0), monster: f.monsterPower + f.modifiers };
+  return { mine: f.playerPower + (f.helperPower ?? 0), monster: poderDoMonstro(f) };
 }
 
 const myTurnOutsideFight = (t: Table) =>
@@ -152,7 +153,8 @@ export function describeCard(card: Card, n: number, t?: Table): string[] {
       if (card.penalty) lines.push(`Penalidade: ${card.penalty}`);
       use.push(
         `provoke ${n} na fase Procurar Encrenca do seu turno: você luta contra ele.`,
-        "Se o seu Poder já vence, o combate se resolve sozinho."
+        "Se o seu Poder já vence, o combate se resolve sozinho.",
+        `atrapalhar ${n} na luta de outro jogador: ele entra na luta e soma o Nível ao Monstro (1 por luta).`
       );
       if (t) {
         const power = myPower(t);
@@ -189,7 +191,7 @@ export function describeCard(card: Card, n: number, t?: Table): string[] {
       lines.push(`Itens compatíveis: ${CLASSES[card.name].compativeis.join(", ")}`);
       use.push(
         `play ${n} no seu turno, fora de combate: a classe entra em jogo.`,
-        "Uma classe por jogador: jogar outra troca, e armas e escudos incompatíveis voltam para a mão.",
+        "Uma classe por jogador: jogar outra troca. Ao pegar ou trocar, armas e escudos incompatíveis voltam para a mão.",
         "hab [n...]: usa a habilidade; os números são as cartas a descartar, quando ela pede."
       );
       if (t) now = myTurnOutsideFight(t) ? "Sim." : "Não: só no seu turno, fora de combate.";
@@ -241,7 +243,7 @@ export function describeCard(card: Card, n: number, t?: Table): string[] {
   return lines;
 }
 
-// Someone else is fighting: I can hinder with a bonus card, help, use an ability, or pass
+// Someone else is fighting: I can hinder with a bonus card or a monster, help, use an ability, or pass
 function bystanderHint(t: Table, f: FightState): string | undefined {
   if (me(t)?.isDead) return undefined;
   const { mine, monster } = fightPowers(f);
@@ -249,10 +251,17 @@ function bystanderHint(t: Table, f: FightState): string | undefined {
   const hinder = t.hand
     .filter((e): e is [number, InstantCard] => e[1].type === "inst" && !!e[1].bonus)
     .map(([n, card]) => `atrapalhar ${n} (+${card.bonus} para o Monstro)`);
+  if (!f.monstroExtra) {
+    hinder.push(
+      ...t.hand
+        .filter((e): e is [number, MonsterCard] => e[1].type === "monster")
+        .map(([n, card]) => `atrapalhar ${n} (${card.name}, Nível ${card.level}, entra na luta)`)
+    );
+  }
   return (
     `Combate de ${who}: Poder ${mine} contra o Monstro ${monster}. ` +
     `Você pode ${orList([...hinder, "help (ajudar)", "hab (habilidade de classe)", "passo (deixar a luta seguir)"])}. ` +
-    `Quando todos passam, ele pode lutar; a janela fecha em até ${JANELA_MS / 1000} s.`
+    `Quando todos passarem, ${who} pode lutar; a janela fecha em até ${JANELA_MS / 1000} s.`
   );
 }
 

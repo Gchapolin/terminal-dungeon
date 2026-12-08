@@ -171,6 +171,7 @@ export interface FightState {
   helperPower?: number;
   monsterPower: number;
   monsterBonus: number;
+  monstroExtra?: MonsterCard; // put in by another player with atrapalhar (max 1 per fight)
   ultimaMudanca: number;
   passaram: string[];
   provocado: boolean;

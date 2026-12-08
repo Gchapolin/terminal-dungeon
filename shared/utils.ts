@@ -3,7 +3,7 @@
 // ============================================================================
 
 import * as crypto from "crypto";
-import type { Player } from "./types.js";
+import type { FightState, Player } from "./types.js";
 import { bonusDeClasse } from "./classes.js";
 
 /**
@@ -16,6 +16,11 @@ export function calculatePower(player: Player): number {
   }
   power += bonusDeClasse(player.equipped, player.classe?.name);
   return power;
+}
+
+// Monster side of a fight: level, modifier, hinder bonuses and the extra monster
+export function poderDoMonstro(f: FightState): number {
+  return f.monsterPower + f.modifiers + f.monsterBonus + (f.monstroExtra?.level ?? 0);
 }
 
 /**

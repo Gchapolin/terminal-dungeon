@@ -19,6 +19,11 @@ const item = (bonus: number): ItemCard =>
   ({ id: nextId("I"), tier: 1, type: "item", name: `Item +${bonus}`, bonus, slot: "acessorio", text: "" }) as ItemCard;
 const curse = (fields: object = {}): Card =>
   ({ id: nextId("C"), tier: 1, type: "curse", name: "Maldicao", effect: "", ...fields }) as Card;
+// The monster rolls first: every pair of d20s gives the monster 20 and the player 1, so each flee fails
+const monstroVenceOsDados = () => {
+  let i = 0;
+  return vi.spyOn(Math, "random").mockImplementation(() => (i++ % 2 ? 0 : 0.99));
+};
 const classe = (name: ClassName): ClassCard => ({ id: nextId("K"), tier: 1, type: "class", name, text: "" });
 
 function loaded(kind: DeckKind, cards: Card[]): LoadedDeck {
@@ -308,6 +313,18 @@ describe("Mago: Banir", () => {
     expect(narrou(r)).toBe(true);
   });
 
+  it("com um monstro extra na luta, compra os Tesouros dos dois", () => {
+    const g = setup();
+    comClasse(g, "p1", "Mago");
+    open(g, monster(20, { treasures: 2 }));
+    const extra = monster(1, { treasures: 1 });
+    act(g, "p2", "ATRAPALHAR", { cardId: give(g, "p2", extra) });
+    cartas(g, "p1", 3);
+    expect(hab(g, "p1").success).toBe(true);
+    expect(mao(g, "p1")).toHaveLength(3);
+    expect(g.state.doorsDiscard).toContain(extra);
+  });
+
   it("com menos de 3 cartas na mao da erro e nada e descartado", () => {
     const g = setup();
     comClasse(g, "p1", "Mago");
@@ -424,7 +441,7 @@ describe("passivas e usos zerados (aguardando ligacao)", () => {
     g.state.players.p1.equipped = [i1, i4, i2];
     open(g, monster(20));
     act(g, "p1", "FIGHT");
-    vi.spyOn(Math, "random").mockReturnValue(0); // fuga falha
+    monstroVenceOsDados();
     act(g, "p1", "FLEE");
     expect(g.state.players.p1.isDead).toBe(true);
     expect(g.state.players.p1.equipped).toEqual([i4, i2]);

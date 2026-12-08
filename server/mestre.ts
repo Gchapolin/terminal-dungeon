@@ -24,10 +24,12 @@ export type Momento =
   | "vitoria_jogo"
   | "classe_jogada"
   | "classe_trocada"
+  | "itens_fora_da_classe"
   | "classe_perdida"
   | "habilidade"
   | "janela"
   | "atrapalhou"
+  | "monstro_extra"
   | "ajudou"
   | "empate_d20"
   | "derrota_niveis"
@@ -96,8 +98,8 @@ const MODELOS: Record<Momento, string[]> = {
   ],
   // carta
   derrota: [
-    "{carta} leva a melhor sobre {jogador}. Resta fugir com flee (5 ou 6 no dado; falhar é morte) ou jogar uma instantânea com play <n>.",
-    "{jogador} apanha de {carta}. Saídas: flee, que pede 5 ou 6 no dado e mata se falhar, ou uma instantânea com play <n>.",
+    "{carta} leva a melhor sobre {jogador}. Resta fugir com flee (d20 contra o d20 do Monstro; perder custa Níveis pela diferença) ou jogar play <n>.",
+    "{jogador} apanha de {carta}. Saídas: flee (d20 contra o d20 do Monstro; se perder, perde Níveis pela diferença e morre se ela passar do Nível) ou play <n>.",
   ],
   fuga_ok: [
     "{jogador} corre como nunca e escapa. O monstro fica para trás, resmungando sozinho.",
@@ -146,6 +148,11 @@ const MODELOS: Record<Momento, string[]> = {
     "{jogador} assume a classe {classe}. A masmorra ainda não sabe se deve rir ou temer.",
     "Nasce um novo {classe}: {jogador} veste o título e finge que sempre foi assim.",
   ],
+  // classe, quantidade (itens que voltaram para a mão)
+  itens_fora_da_classe: [
+    "Aviso: {classe} não usa tudo o que {jogador} tinha nas mãos. Voltou para a mão: {quantidade}.",
+    "{jogador} agora é {classe}, e o que a classe não empunha sai das mãos e volta para a mão ({quantidade}).",
+  ],
   // classe, classeAntiga
   classe_trocada: [
     "{jogador} larga a vida de {classeAntiga} e vira {classe}. Currículo novo, mesmos problemas.",
@@ -166,10 +173,15 @@ const MODELOS: Record<Momento, string[]> = {
     "{carta} (nível {nivelMonstro}) encara {jogador}, que tem poder {poder}. Em {segundos}s os outros podem atrapalhar <n> ou ajudar; quem não quer mexer diz passo.",
     "Janela aberta por {segundos}s: {jogador} (poder {poder}) contra {carta} (nível {nivelMonstro}). Use atrapalhar <n> para sabotar ou passo para deixar rolar.",
   ],
-  // alvo, quantidade (bônus)
+  // alvo, poder (bônus)
   atrapalhou: [
-    "{jogador} dá uma ajudinha ao monstro e soma {quantidade} contra {alvo}. Isso não é amizade.",
-    "{alvo} quase tinha vencido, mas {jogador} reforça o monstro com +{quantidade}. Traição de primeira.",
+    "{jogador} dá uma ajudinha ao monstro e soma +{poder} contra {alvo}. Isso não é amizade.",
+    "{alvo} quase tinha vencido, mas {jogador} reforça o monstro com +{poder}. Traição de primeira.",
+  ],
+  // alvo, carta (o monstro extra)
+  monstro_extra: [
+    "{jogador} solta {carta} na luta de {alvo}. Agora são dois monstros; se {alvo} vencer, leva o prêmio dos dois.",
+    "{alvo} olha para o lado e dá de cara com {carta}, cortesia de {jogador}. Dois monstros, dois prêmios, o dobro do risco.",
   ],
   // alvo
   ajudou: [

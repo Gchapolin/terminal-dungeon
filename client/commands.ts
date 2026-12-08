@@ -51,6 +51,14 @@ const ALL_COMMANDS = [
   "unfollow",
 ];
 
+// Reply for a command typed before joining a room: game commands need a room first
+export function antesDeEntrar(command: string): string {
+  if (ALL_COMMANDS.includes(command)) {
+    return `'${command}' só funciona dentro de uma sala. Entre primeiro com join <código> ou connect <ip> <porta>.`;
+  }
+  return `Comando desconhecido: ${command}. Tente 'help'.`;
+}
+
 export class CommandHandler {
   private client: GameClient;
   private renderer: Renderer;
@@ -248,15 +256,7 @@ export class CommandHandler {
           }
           break;
         case "unequip":
-          if (args.length === 0) {
-            console.log(colorize("Uso: unequip <id da carta>", "yellow"));
-          } else {
-            this.client.send({
-              t: "ACTION",
-              kind: "UNEQUIP",
-              cardId: args[0],
-            });
-          }
+          this.cmdUnequip(args);
           break;
         case "levelup":
           this.client.send({ t: "ACTION", kind: "LEVELUP" });
@@ -298,10 +298,11 @@ export class CommandHandler {
       console.log("Turno: open, provoke, loot, end");
       console.log("Combate: fight, flee, accept, decline, mod, passo");
       console.log("  hab [n...] [@jogador]: habilidade da classe (n: cartas a descartar; hab fundo: Patrulheiro)");
-      console.log("  atrapalhar <n>: joga uma carta de bônus a favor do Monstro de outro jogador");
+      console.log("  atrapalhar <n>: joga uma carta de bônus, ou um monstro da sua mão, a favor do Monstro de outro jogador");
       console.log("  passo: avisa que você não vai mais agir na janela do combate");
       console.log("Cartas: hand, descricao (desc), play, equip, unequip, levelup, discard");
       console.log("  discard <n> [n...]: descarta uma ou mais cartas");
+      console.log("  unequip <nome>: tira um item equipado e devolve para a mão (por exemplo: unequip manto)");
       console.log("  descricao <n>: explica a carta [n] da sua mão e como usá-la agora");
       console.log("Visualização: view [players|table|hand|feed|all], inspect, follow, unfollow");
       console.log("\nDigite 'help <comando>' para detalhes.");
@@ -406,8 +407,9 @@ export class CommandHandler {
       "Dez classes: Guerreiro, Cavaleiro, Ladrão, Bardo, Patrulheiro,",
       "Caçador, Mago, Bruxo, Clérigo e Xamã.",
       "A classe é uma carta de Porta. play <n> a coloca em jogo, no seu",
-      "turno e fora de combate. Uma classe por jogador: jogar outra troca,",
-      "e armas e escudos incompatíveis com a nova voltam para a mão.",
+      "turno e fora de combate. Uma classe por jogador: jogar outra troca.",
+      "Ao pegar ou trocar de classe, armas e escudos incompatíveis com ela",
+      "voltam para a mão, e o Mestre avisa.",
       "hab [n...] [@jogador]: usa a habilidade da classe. Os números são",
       "  as cartas a descartar, quando ela pede. hab fundo: Patrulheiro.",
       "Cada item equipado compatível com a classe dá +1 de Poder (até +3).",
@@ -424,7 +426,9 @@ export class CommandHandler {
     section("COMBATE: JANELA, D20, DERROTA E MORTE", [
       "Quando o Monstro aparece, abre uma janela de até 20 s para os",
       "outros jogadores. Cada um pode:",
-      "  atrapalhar <n>: joga carta de bônus a favor do Monstro;",
+      "  atrapalhar <n>: joga carta de bônus a favor do Monstro, ou um",
+      "    monstro da mão, que entra na luta e soma o Nível dele",
+      "    (1 monstro extra por luta; quem vence leva o prêmio dos dois);",
       "  help: ajudar (quem ajuda corre o mesmo risco);",
       "  hab: usar habilidade de classe (Bardo, Ladrão);",
       "  passo: deixar a luta seguir.",
@@ -433,7 +437,8 @@ export class CommandHandler {
       "acabou; antes disso o jogo diz quantos segundos faltam.",
       "Empate de Poder: d20 de cada lado, vence o maior (empate no dado",
       "rola de novo).",
-      "Derrota: role a fuga (flee). Com 5 ou 6 você escapa. Se falhar,",
+      "Derrota: a fuga é d20 contra o d20 do Monstro (flee). Quem tirar",
+      "mais vence; empate rola de novo. Se o Monstro vencer, você",
       "perde Níveis iguais à diferença de Poder (mínimo 1, nunca abaixo",
       "do Nível 1), não ganha Tesouro e não saqueia neste turno.",
       "Morte: se a diferença for maior que o seu Nível, você volta ao",
@@ -505,6 +510,28 @@ export class CommandHandler {
     console.log(`Fase: ${phaseName(this.currentState.phase)}`);
     console.log(`Sua vez: ${this.currentState.active === this.myId ? "Sim" : "Não"}`);
     console.log();
+  }
+
+  // unequip <nome>: part of the item's name (case and accents ignored) or its card id
+  private cmdUnequip(args: string[]): void {
+    if (args.length === 0) {
+      console.log(colorize("Uso: unequip <nome do item> (por exemplo: unequip manto)", "yellow"));
+      return;
+    }
+    const equipped = this.currentState?.players.find((p) => p.id === this.myId)?.equipped ?? [];
+    const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+    const wanted = plain(args.join(" "));
+    const byId = equipped.find((i) => i.id === args[0]);
+    const matches = byId ? [byId] : equipped.filter((i) => plain(i.name).includes(wanted));
+    const names = [...new Set(matches.map((i) => i.name))];
+    if (names.length === 1) {
+      this.client.send({ t: "ACTION", kind: "UNEQUIP", cardId: matches[0].id });
+    } else if (names.length === 0) {
+      const list = equipped.map((i) => i.name).join(", ") || "nada";
+      console.log(colorize(`Nenhum item equipado com '${args.join(" ")}'. Equipado: ${list}.`, "red"));
+    } else {
+      console.log(colorize(`Mais de um item combina: ${names.join(", ")}. Escreva mais do nome.`, "yellow"));
+    }
   }
 
   // Card id from its hand number or its id; null if it is not in the hand

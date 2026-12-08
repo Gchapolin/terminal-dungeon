@@ -4,6 +4,12 @@ import { loadDecksFromDir } from "../shared/deck-loader.js";
 import type { LoadedDeck } from "../shared/deck-loader.js";
 import type { Card, DeckKind, ItemCard } from "../shared/types.js";
 
+// The monster rolls first: every pair of d20s gives the monster 20 and the player 1, so each flee fails
+const monstroVenceOsDados = () => {
+  let i = 0;
+  return vi.spyOn(Math, "random").mockImplementation(() => (i++ % 2 ? 0 : 0.99));
+};
+
 let seq = 0;
 const nextId = (p: string) => `${p}${++seq}`;
 const monster = (level: number): Card =>
@@ -162,7 +168,7 @@ describe("fases e turnos", () => {
     const g = setup();
     g.state.players.p2.equipped.push(item(3));
     open(g, monster(20));
-    vi.spyOn(Math, "random").mockReturnValue(0); // rolagem 1: fuga falha
+    monstroVenceOsDados();
     expect(act(g, "p2", "FLEE").success).toBe(false);
     expect(g.state.players.p2.equipped).toHaveLength(1);
     expect(g.state.phase).toBe("FIGHT");
@@ -323,18 +329,19 @@ describe("combate perdido", () => {
     expect(texto).toContain("flee");
   });
 
-  it("avisa que falhar a fuga mata, em vez de falar em penalidade", () => {
+  it("avisa que falhar a fuga custa Niveis pela diferenca, sem dizer que sempre mata", () => {
     const g = setup();
     open(g, monster(5));
     const texto = act(g, "p1", "FIGHT").events.join(" ");
-    expect(texto).toMatch(/morte|mata/);
+    expect(texto).toMatch(/diferen[cç]a/);
+    expect(texto).not.toMatch(/falhar é morte|mata se falhar/);
     expect(texto).not.toContain("penalidade");
   });
 });
 
 describe("fuga e morte", () => {
   const fleeFails = (g: Game) => {
-    vi.spyOn(Math, "random").mockReturnValueOnce(0); // rolagem 1
+    monstroVenceOsDados();
     return act(g, "p1", "FLEE");
   };
 
@@ -595,7 +602,7 @@ describe("Mestre", () => {
   it("narra fuga, fim do turno e volta dos mortos", () => {
     const g = setup();
     open(g, monster(5));
-    vi.spyOn(Math, "random").mockReturnValue(0); // rolls 1: the flee fails
+    monstroVenceOsDados();
     expect(falas(act(g, "p1", "FLEE").events)).toHaveLength(1);
     expect(falas(act(g, "p1", "END").events).join(" ")).toContain("p2");
     g.state.doorsDeck = [curse({})];

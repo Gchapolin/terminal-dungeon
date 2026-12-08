@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { CommandHandler } from "./commands.js";
+import { CommandHandler, antesDeEntrar } from "./commands.js";
 import { Renderer } from "./render.js";
 import type { GameClient } from "./net.js";
 import type { Card, CurseCard, GamePhase, InstantCard, ItemCard, MonsterCard, StateMessage } from "../shared/types.js";
@@ -248,7 +248,8 @@ describe("rules and help", () => {
       "Poder = Nível",
       "mod <n>",
       "1 modificador por Monstro",
-      "5 ou 6",
+      "fuga é d20 contra o d20 do Monstro",
+      "Ao pegar ou trocar de classe",
       "empate",
       "Nível 1",
       "3 cartas de Tesouro",
@@ -257,6 +258,8 @@ describe("rules and help", () => {
       "janela",
       "d20",
       "atrapalhar <n>",
+      "monstro da mão",
+      "1 monstro extra por luta",
       "passo",
       "hab",
       "Cavaleiro",
@@ -334,6 +337,68 @@ describe("class commands", () => {
 
   it("lists the new commands in help", () => {
     const out = printed(() => setup().handler.execute("help"));
-    for (const part of ["hab", "atrapalhar", "passo"]) expect(out).toContain(part);
+    for (const part of ["hab", "atrapalhar", "passo", "monstro da sua mão", "unequip <nome>"]) expect(out).toContain(part);
+  });
+});
+
+describe("antes de entrar numa sala", () => {
+  it("comando de jogo explica que falta entrar na sala", () => {
+    const msg = antesDeEntrar("hand");
+    expect(msg).toContain("hand");
+    expect(msg).toMatch(/dentro de uma sala/);
+    expect(msg).toContain("join");
+    expect(msg).toContain("connect");
+    expect(msg).not.toMatch(/desconhecido/i);
+  });
+
+  it("comando que nao existe continua desconhecido", () => {
+    expect(antesDeEntrar("xyzzy")).toMatch(/Comando desconhecido: xyzzy/);
+  });
+});
+
+describe("unequip por nome", () => {
+  const peca = (id: string, name: string): ItemCard => ({ id, tier: 1, type: "item", name, bonus: 1, text: "", slot: "acessorio" });
+  const manto = peca("T102-1", "Manto Encantado");
+  const elmo = peca("T7", "Elmo de Ferro");
+
+  function run(equipped: ItemCard[], cmd: string) {
+    const { handler, send } = setup();
+    const out = printed(() => {
+      const state = st("p1", "OPEN_DOOR", []);
+      state.players[0].equipped = equipped;
+      handler.setState(state);
+      handler.execute(cmd);
+    });
+    return { out, sent: send.mock.calls.map(([m]) => m) };
+  }
+
+  it("acha o item equipado por parte do nome, sem ligar para maiusculas e acentos", () => {
+    for (const cmd of ["unequip manto", "unequip MANTO encantado", "unequip Mânto"]) {
+      expect(run([elmo, manto], cmd).sent, cmd).toEqual([{ t: "ACTION", kind: "UNEQUIP", cardId: "T102-1" }]);
+    }
+  });
+
+  it("continua aceitando o codigo da carta", () => {
+    expect(run([elmo, manto], "unequip T7").sent).toEqual([{ t: "ACTION", kind: "UNEQUIP", cardId: "T7" }]);
+  });
+
+  it("sem item com esse nome, mostra o que esta equipado e nao envia nada", () => {
+    const r = run([elmo, manto], "unequip espada");
+    expect(r.sent).toEqual([]);
+    expect(r.out).toContain("Elmo de Ferro");
+    expect(r.out).toContain("Manto Encantado");
+  });
+
+  it("com dois itens diferentes no nome, pede mais do nome; com dois iguais, tira o primeiro", () => {
+    const r = run([elmo, peca("T9", "Elmo Dourado")], "unequip elmo");
+    expect(r.sent).toEqual([]);
+    expect(r.out).toContain("Elmo Dourado");
+    expect(run([manto, peca("T102-2", "Manto Encantado")], "unequip manto").sent).toEqual([
+      { t: "ACTION", kind: "UNEQUIP", cardId: "T102-1" },
+    ]);
+  });
+
+  it("sem argumento mostra o uso com o nome do item", () => {
+    expect(run([manto], "unequip").out).toContain("Uso: unequip <nome do item>");
   });
 });

@@ -97,7 +97,7 @@ A habilidade **Ressurreição** do Clérigo, que pega Tesouros da pilha de desca
 - **Como chega:** a classe é uma carta de Porta (tipo novo `class`), 1 cópia de cada. Quando revelada ao abrir a Porta, vai para a mão e o turno segue como uma Porta sem monstro. No saque, também vai para a mão.
 - **Como entra em jogo:** `play <n>`, no próprio turno e fora de combate. A classe fica na mesa e não conta no limite de mão.
 - **Uma por jogador** (decisão do usuário). Jogar outra classe troca: a anterior vai para o descarte de Portas.
-- **Ao trocar de classe:** armas e escudos incompatíveis com a nova classe voltam para a mão.
+- **Ao pegar ou trocar de classe:** armas e escudos incompatíveis com a classe voltam para a mão, e o Mestre avisa. Vale também para a primeira classe de quem estava sem classe (decisão do usuário, depois da primeira partida).
 - **Perdeu a Classe:** a classe do alvo vai para o descarte. A carta ganha um campo mecânico, `loseClass: true`, e o efeito passa a acontecer.
 - **Comando:** `hab [n...]` usa a habilidade, e os números são as cartas a descartar quando ela pede descarte. O Mestre narra cada uso.
 - **Exibição:** a classe aparece em `status`, `view all` e `descricao`.
@@ -164,12 +164,13 @@ A habilidade **Ressurreição** do Clérigo, que pega Tesouros da pilha de desca
     - Cada mudança no combate reinicia o prazo de 20 segundos e zera os `passo`: carta jogada, habilidade, ajuda aceita. Depois da última mudança, todos os outros jogadores precisam passar de novo.
     - Como cada ação gasta uma carta, a disputa termina.
   - **Limite de modificador:** `atrapalhar` com carta de bônus não conta no limite de 1 modificador de monstro, que continua valendo só para cartas que mexem no monstro, como a Armadilha de Graxa.
+  - **Monstro extra (decisão do usuário, depois da primeira partida):** `atrapalhar <n>` com uma carta de monstro da mão junta esse monstro à luta de outro jogador. O lado do monstro soma o Nível dele. Se quem luta vencer, leva os Níveis e os Tesouros dos dois monstros; se perder, a penalidade da fuga usa a diferença total. No máximo 1 monstro extra por luta. Os dois vão para o descarte de Porta quando a luta acaba, e o Banir do Mago compra os Tesouros dos dois.
 - **Resolução** (`fight`):
   - **Vitória:** o poder do lado do jogador maior que o do monstro. O jogador sobe os níveis da carta e compra os Tesouros, como hoje.
   - **Empate:** d20 do monstro contra d20 do jogador; quem tira mais vence, e empate no dado rola de novo. Quando a disputa está empatada, a mensagem da janela avisa que ela vai para o d20. Assim todos decidem ajudar ou atrapalhar naquele momento, sem uma segunda janela; decisão minha.
-  - **Derrota:** o jogador rola a fuga com `flee`: 5 ou 6 escapa, e Fuga por Teleporte continua valendo. Se a fuga falha, perde Níveis iguais à diferença de poder (mínimo 1, sem cair abaixo do Nível 1). Não ganha Tesouro e não pode saquear naquele turno.
+  - **Derrota:** o jogador rola a fuga com `flee`: d20 contra o d20 do monstro, quem tira mais vence e empate rola de novo (decisão do usuário, depois da primeira partida; antes era 5 ou 6 no d6). Fuga por Teleporte continua valendo. Se a fuga falha, perde Níveis iguais à diferença de poder (mínimo 1, sem cair abaixo do Nível 1). Não ganha Tesouro e não pode saquear naquele turno.
   - **Morte:** quando a diferença é maior que o Nível do jogador.
-  - **Quem ajuda corre o mesmo risco** (decisão do usuário, como no original). Se a dupla perde, os dois rolam a fuga, cada um o seu dado. Quem falha perde os Níveis da diferença, e a morte de cada um é calculada pelo próprio Nível. Quem ajuda não sobe de Nível quando a dupla vence, como hoje.
+  - **Quem ajuda corre o mesmo risco** (decisão do usuário, como no original). Se a dupla perde, os dois rolam a fuga, cada um o seu d20 contra um d20 do monstro. Quem falha perde os Níveis da diferença, e a morte de cada um é calculada pelo próprio Nível. Quem ajuda não sobe de Nível quando a dupla vence, como hoje.
 - **Provocar:** abre a mesma janela. Se ao fechar o jogador estiver vencendo, resolve sozinho, como já acontece hoje.
 
 ### 5.4 Morte

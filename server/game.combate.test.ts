@@ -68,6 +68,12 @@ const dados = (lados: number, ...valores: number[]) => {
 
 const texto = (r: { events: string[] }) => r.events.join(" ");
 
+// The monster rolls first: every pair of d20s gives the monster 20 and the player 1, so each flee fails
+const monstroVenceOsDados = () => {
+  let i = 0;
+  return vi.spyOn(Math, "random").mockImplementation(() => (i++ % 2 ? 0 : 0.99));
+};
+
 describe("janela de combate", () => {
   it("fight com a janela aberta diz quanto falta e nao muda o estado (foco 1)", () => {
     const g = setup();
@@ -86,7 +92,7 @@ describe("janela de combate", () => {
     const g = setup();
     g.state.players.p1.level = 3;
     const r = open(g, monster(1));
-    expect(r.events).toContain("Placar: 3 contra 1.");
+    expect(r.events).toContain("p1 3 contra Monstro 1.");
     expect(r.events.filter((e) => e.startsWith("Mestre: "))).toHaveLength(2);
   });
 
@@ -141,7 +147,7 @@ describe("janela de combate", () => {
     act(g, "p2", "PASSO");
     t = 10_000;
     const r = act(g, "p1", "PLAY", { cardId: give(g, "p1", inst({ bonus: 2 })) });
-    expect(r.events).toContain("Placar: 3 contra 4.");
+    expect(r.events).toContain("p1 3 contra Monstro 4.");
     expect(g.state.fight!.passaram).toEqual([]);
     expect(g.state.fight!.ultimaMudanca).toBe(10_000);
     act(g, "p2", "PASSO");
@@ -162,7 +168,7 @@ describe("atrapalhar", () => {
     const cardId = give(g, "p2", inst({ bonus: 3 }));
     const r = act(g, "p2", "ATRAPALHAR", { cardId });
     expect(r.success).toBe(true);
-    expect(r.events).toContain("Placar: 3 contra 4.");
+    expect(r.events).toContain("p1 3 contra Monstro 4.");
     expect(r.events.some((e) => e.startsWith("Mestre: "))).toBe(true);
     const f = g.state.fight!;
     expect(f.monsterBonus).toBe(3);
@@ -175,7 +181,7 @@ describe("atrapalhar", () => {
     expect(act(g, "p1", "FIGHT").error).toMatch(/5 s/);
     // pode atrapalhar de novo
     expect(act(g, "p2", "ATRAPALHAR", { cardId: give(g, "p2", inst({ bonus: 1 })) }).events).toContain(
-      "Placar: 3 contra 5."
+      "p1 3 contra Monstro 5."
     );
   });
 
@@ -242,7 +248,7 @@ describe("empate no d20", () => {
 
 describe("derrota e morte", () => {
   const fugaFalha = (g: Game) => {
-    vi.spyOn(Math, "random").mockReturnValue(0); // todo d6 da 1
+    monstroVenceOsDados();
     return act(g, "p1", "FLEE");
   };
 
@@ -347,7 +353,7 @@ describe("quem ajuda corre o mesmo risco", () => {
     act(g, "p2", "PASSO");
     t = 3_000;
     const r = ajudaAceita(g);
-    expect(r.events).toContain("Placar: 4 contra 6.");
+    expect(r.events).toContain("p1 e p2 4 contra Monstro 6.");
     expect(r.events.some((e) => e.startsWith("Mestre: "))).toBe(true);
     expect(g.state.fight!.passaram).toEqual([]);
     expect(g.state.fight!.ultimaMudanca).toBe(3_000);
@@ -358,7 +364,8 @@ describe("quem ajuda corre o mesmo risco", () => {
     g.state.players.p2.level = 3;
     open(g, monster(6)); // 1 + 3 contra 6: diferenca 2
     ajudaAceita(g);
-    vi.spyOn(Math, "random").mockReturnValue(0);
+    // p1 contra o monstro, a fala da morte de p1 (que tambem sorteia), p2 contra o monstro
+    dados(20, 20, 1, 1, 20, 1);
     const r = act(g, "p1", "FLEE");
     expect(texto(r)).toContain("@p2 tirou 1");
     expect(g.state.players.p2.level).toBe(1);
@@ -370,7 +377,7 @@ describe("quem ajuda corre o mesmo risco", () => {
     const g = setup();
     open(g, monster(4)); // 1 + 1 contra 4
     ajudaAceita(g);
-    vi.spyOn(Math, "random").mockReturnValue(0);
+    dados(20, 20, 1, 1, 20, 1); // p1, a fala da morte de p1, p2
     act(g, "p1", "FLEE");
     expect(g.state.players.p2.isDead).toBe(true);
   });
@@ -380,7 +387,7 @@ describe("quem ajuda corre o mesmo risco", () => {
     g.state.players.p2.level = 3;
     open(g, monster(6));
     act(g, "p2", "HELP", { offer: "1 tesouro" });
-    vi.spyOn(Math, "random").mockReturnValue(0);
+    monstroVenceOsDados();
     act(g, "p1", "FLEE");
     expect(g.state.players.p2.level).toBe(3);
   });
@@ -415,5 +422,97 @@ describe("provocar", () => {
     act(g, "p1", "PROVOKE", { cardId: give(g, "p1", monster(5)) });
     act(g, "p2", "PASSO");
     expect(g.state.phase).toBe("FIGHT");
+  });
+});
+
+describe("monstro extra na luta de outro", () => {
+  const nomeado = (level: number, name: string, fields: object = {}) => ({ ...monster(level), name, ...fields }) as Card;
+
+  it("atrapalhar com um monstro da mao junta ele a luta e soma o nivel ao placar", () => {
+    const g = setup();
+    g.state.players.p1.level = 3;
+    open(g, monster(1));
+    act(g, "p2", "PASSO");
+    const extra = nomeado(4, "Orc Extra");
+    const r = act(g, "p2", "ATRAPALHAR", { cardId: give(g, "p2", extra) });
+    expect(r.success).toBe(true);
+    expect(r.events).toContain("p1 3 contra Monstro e Orc Extra 5.");
+    expect(r.events.some((e) => e.startsWith("Mestre: "))).toBe(true);
+    const f = g.state.fight!;
+    expect(f.monstroExtra?.id).toBe(extra.id);
+    expect(f.passaram).toEqual([]);
+    expect(g.state.players.p2.hand).toHaveLength(0);
+  });
+
+  it("aceita no maximo 1 monstro extra por luta; o segundo fica na mao", () => {
+    const g = setup();
+    open(g, monster(1));
+    act(g, "p2", "ATRAPALHAR", { cardId: give(g, "p2", monster(1)) });
+    const segundo = give(g, "p2", monster(2));
+    const r = act(g, "p2", "ATRAPALHAR", { cardId: segundo });
+    expect(r.success).toBe(false);
+    expect(r.error).toMatch(/1 por luta/);
+    expect(g.state.players.p2.hand.map((c) => c.id)).toContain(segundo);
+  });
+
+  it("vitoria leva os Niveis e os Tesouros dos dois monstros, e os dois vao para o descarte", () => {
+    const g = setup();
+    g.state.players.p1.level = 5;
+    const principal = nomeado(1, "Rato", { reward: "+1 Nível", treasures: 1 });
+    const extra = nomeado(2, "Lobo", { reward: "+2 Níveis", treasures: 2 });
+    open(g, principal);
+    act(g, "p2", "ATRAPALHAR", { cardId: give(g, "p2", extra) });
+    act(g, "p2", "PASSO");
+    const r = act(g, "p1", "FIGHT");
+    expect(r.success).toBe(true);
+    expect(texto(r)).toMatch(/Rato.*Lobo/);
+    expect(g.state.players.p1.level).toBe(8);
+    expect(g.state.players.p1.hand).toHaveLength(3);
+    expect(g.state.doorsDiscard.map((c) => c.id)).toEqual(expect.arrayContaining([principal.id, extra.id]));
+    expect(g.state.fight).toBeUndefined();
+  });
+
+  it("fuga que falha perde Niveis pela diferenca total e os dois monstros saem", () => {
+    const g = setup();
+    g.state.players.p1.level = 5;
+    open(g, monster(3));
+    const extra = monster(4);
+    act(g, "p2", "ATRAPALHAR", { cardId: give(g, "p2", extra) }); // 5 contra 7
+    monstroVenceOsDados();
+    act(g, "p1", "FLEE");
+    expect(g.state.players.p1.level).toBe(3);
+    expect(g.state.doorsDiscard.map((c) => c.id)).toContain(extra.id);
+  });
+});
+
+describe("fuga no d20 contra o d20 do monstro", () => {
+  it("mostra os dois dados e falha quando o monstro tira mais", () => {
+    const g = setup();
+    g.state.players.p1.level = 5;
+    open(g, { ...monster(9), name: "Lich" } as Card);
+    dados(20, 15, 7);
+    const r = act(g, "p1", "FLEE");
+    expect(r.events).toContain("Fuga no d20: Lich tirou 15 e @p1 tirou 7.");
+    expect(r.events).toContain("A fuga de @p1 falhou!");
+    expect(g.state.players.p1.level).toBe(1);
+  });
+
+  it("escapa quando tira mais que o monstro", () => {
+    const g = setup();
+    g.state.players.p1.level = 5;
+    open(g, monster(9));
+    dados(20, 3, 12);
+    const r = act(g, "p1", "FLEE");
+    expect(r.events).toContain("@p1 fugiu!");
+    expect(g.state.players.p1.level).toBe(5);
+  });
+
+  it("empate no dado rola de novo", () => {
+    const g = setup();
+    open(g, monster(9));
+    dados(20, 8, 8, 2, 19);
+    const r = act(g, "p1", "FLEE");
+    expect(r.events.filter((e) => e.startsWith("Fuga no d20"))).toHaveLength(2);
+    expect(r.events).toContain("@p1 fugiu!");
   });
 });

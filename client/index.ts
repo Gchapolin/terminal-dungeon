@@ -5,7 +5,7 @@
 import * as readline from "readline";
 import { GameClient } from "./net.js";
 import { Renderer, eventLine, printAbovePrompt, welcomeHint } from "./render.js";
-import { CommandHandler } from "./commands.js";
+import { CommandHandler, antesDeEntrar } from "./commands.js";
 import { ClientDiscovery } from "./discovery.js";
 import type {
   WelcomeMessage,
@@ -129,9 +129,7 @@ class TerminalDungeonClient {
         case "quit":
           return false;
         default:
-          console.log(
-            colorize(`Comando desconhecido: ${command}. Tente 'help'.`, "yellow")
-          );
+          console.log(colorize(antesDeEntrar(command), "yellow"));
       }
     } catch (err) {
       console.log(colorize(`Erro: ${(err as Error).message}`, "red"));
