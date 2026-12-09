@@ -220,7 +220,7 @@ async function runIntegrationTests() {
 
     return true;
   } catch (error) {
-    console.error("\n❌ Test Failed:");
+    console.error("\nTest Failed:");
     console.error((error as Error).message);
     console.error((error as Error).stack);
     return false;

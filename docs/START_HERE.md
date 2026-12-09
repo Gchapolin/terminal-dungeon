@@ -1,26 +1,26 @@
-# 🎮 Terminal Dungeon - START HERE
+# Terminal Dungeon - START HERE
 
 **Welcome to Terminal Dungeon!** This guide will get you up and running in minutes.
 
 ---
 
-## ✨ What is This?
+## What is This?
 
 Terminal Dungeon is a **complete multiplayer card game** inspired by Munchkin that runs entirely in your terminal.
 
-### 🎯 Key Features
+### Key Features
 
-- ✅ **38 CLI commands** - No GUI, pure text interface
-- ✅ **2-6 players on LAN** - Auto-discovery via UDP
-- ✅ **99 cards** - 43 doors + 56 treasures
-- ✅ **3 tier progression system** - Unlock stronger cards as you level up
-- ✅ **Password-protected lobbies** - Private games
-- ✅ **Automatic reconnection** - State resync if disconnected
-- ✅ **Complete documentation** - Guides for everything
+- **38 CLI commands** - No GUI, pure text interface
+- **2-6 players on LAN** - Auto-discovery via UDP
+- **99 cards** - 43 doors + 56 treasures
+- **3 tier progression system** - Unlock stronger cards as you level up
+- **Password-protected lobbies** - Private games
+- **Automatic reconnection** - State resync if disconnected
+- **Complete documentation** - Guides for everything
 
 ---
 
-## 🚀 Quick Start (3 Steps)
+## Quick Start (3 Steps)
 
 ### Step 1: Install Node.js
 
@@ -78,7 +78,7 @@ end       # End turn
 
 ---
 
-## 📖 Documentation
+## Documentation
 
 ### Getting Started
 
@@ -108,7 +108,7 @@ end       # End turn
 
 ---
 
-## 🎮 Essential Commands
+## Essential Commands
 
 ### In Lobby
 ```bash
@@ -142,7 +142,7 @@ status            # Your level and power
 
 ---
 
-## 🏆 Game Objective
+## Game Objective
 
 **Be the first to reach Level 15!**
 
@@ -157,7 +157,7 @@ status            # Your level and power
 
 ---
 
-## 🔧 Testing & Validation
+## Testing & Validation
 
 ### Run Automated Tests
 ```bash
@@ -178,7 +178,7 @@ npm run lint
 
 ---
 
-## 🌐 LAN Multiplayer
+## LAN Multiplayer
 
 ### Requirements
 - All devices on same network/subnet
@@ -204,7 +204,7 @@ npm run client
 
 ---
 
-## 🐛 Troubleshooting
+## Troubleshooting
 
 ### "npm: command not found"
 → Install Node.js (see Step 1 above)
@@ -225,7 +225,7 @@ npm run client
 
 ---
 
-## 📊 Project Stats
+## Project Stats
 
 - **Lines of Code:** ~3,500+
 - **TypeScript Files:** 15
@@ -237,18 +237,18 @@ npm run client
 
 ---
 
-## ✅ Status: 100% Complete
+## Status: 100% Complete
 
 All requirements from the master prompt have been successfully implemented!
 
 ### What's Next?
 
-1. ✅ Structure created
-2. ✅ Code implemented
-3. ✅ Decks created
-4. ✅ Documentation complete
-5. ✅ Testing suite complete
-6. ⏭️ **YOUR TURN:** Install and play!
+1. Structure created
+2. Code implemented
+3. Decks created
+4. Documentation complete
+5. Testing suite complete
+6. **YOUR TURN:** Install and play!
 
 ```bash
 # On WSL/Ubuntu:
@@ -261,7 +261,7 @@ npm run client  # In another terminal
 
 ---
 
-## 🎯 Recommended Reading Order
+## Recommended Reading Order
 
 1. **This file** - You're here! ✓
 2. **[QUICKSTART.md](QUICKSTART.md)** - 5-minute guide
@@ -272,7 +272,7 @@ npm run client  # In another terminal
 
 ---
 
-## 💡 Tips
+## Tips
 
 - Use **WSL/Ubuntu** instead of PowerShell for better compatibility
 - Run `help` in-game to see available commands
@@ -282,7 +282,7 @@ npm run client  # In another terminal
 
 ---
 
-## 🎉 Have Fun!
+## Have Fun!
 
 Terminal Dungeon is ready to play! If you need help:
 
@@ -291,4 +291,4 @@ Terminal Dungeon is ready to play! If you need help:
 3. Check [INSTALL.md](INSTALL.md) for installation issues
 4. Review [LAN_SETUP_GUIDE.md](LAN_SETUP_GUIDE.md) for network problems
 
-**Good luck in the dungeons!** 🗡️🐉✨
+**Good luck in the dungeons!**

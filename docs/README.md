@@ -4,12 +4,12 @@ Welcome to the Terminal Dungeon documentation!
 
 ---
 
-## 📚 Documentation Structure
+## Documentation Structure
 
 ```
 docs/
 ├── README.md (this file)           # Documentation index
-├── START_HERE.md                   # ⭐ Start here for new users
+├── START_HERE.md                   # Start here for new users
 ├── QUICKSTART.md                   # 5-minute quick start guide
 ├── INSTALL.md                      # Detailed installation instructions
 ├── PROJECT_SUMMARY.md              # Technical overview & architecture
@@ -26,13 +26,13 @@ docs/
 
 ---
 
-## 🎯 Quick Navigation
+## Quick Navigation
 
 ### For New Users
 
 | Document | Purpose |
 |----------|---------|
-| **[START_HERE.md](START_HERE.md)** | ⭐ **Start here!** Complete beginner's guide |
+| **[START_HERE.md](START_HERE.md)** | **Start here!** Complete beginner's guide |
 | **[QUICKSTART.md](QUICKSTART.md)** | Get up and running in 5 minutes |
 | **[INSTALL.md](INSTALL.md)** | Detailed installation & troubleshooting |
 
@@ -62,7 +62,7 @@ docs/
 
 ---
 
-## 📖 Recommended Reading Order
+## Recommended Reading Order
 
 ### Beginners
 1. [START_HERE.md](START_HERE.md) - Overview & quick start
@@ -83,7 +83,7 @@ docs/
 
 ---
 
-## 🔍 Find What You Need
+## Find What You Need
 
 ### Installation & Setup
 - How do I install? → [INSTALL.md](INSTALL.md)
@@ -107,7 +107,7 @@ docs/
 
 ---
 
-## 📋 Document Descriptions
+## Document Descriptions
 
 ### START_HERE.md
 **The main entry point for new users.** Covers installation, basic gameplay, and links to all other documentation. Start here if you're new!
@@ -144,7 +144,7 @@ docs/
 
 ---
 
-## 🎯 Common Questions
+## Common Questions
 
 **Q: Where should I start?**
 A: [START_HERE.md](START_HERE.md) → [QUICKSTART.md](QUICKSTART.md) → Play!
@@ -163,9 +163,9 @@ A: [../CONTRIBUTING.md](../CONTRIBUTING.md)
 
 ---
 
-## 📝 Documentation Status
+## Documentation Status
 
-✅ All documentation is complete and up-to-date
+All documentation is complete and up-to-date
 - User guides: Complete
 - Game documentation: Complete
 - Technical documentation: Complete
@@ -173,7 +173,7 @@ A: [../CONTRIBUTING.md](../CONTRIBUTING.md)
 
 ---
 
-## 🔗 External Links
+## External Links
 
 - **GitHub Repository:** (Add your repo URL here)
 - **Main README:** [../README.md](../README.md)

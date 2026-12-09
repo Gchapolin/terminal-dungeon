@@ -126,5 +126,5 @@ First to **Level 15** wins!
 | Chat | `chat <message>` |
 | Help | `help` |
 
-Have fun! 🎲
+Have fun!
 

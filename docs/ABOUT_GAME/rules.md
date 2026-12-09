@@ -270,7 +270,7 @@ The first player to reach **Level 15** (or configured max level) wins immediatel
 
 **Victory Message:**
 ```
-🎉 @Alice reached Level 15 and WINS THE GAME! 🎉
+@Alice reached Level 15 and WINS THE GAME!
 ```
 
 ---

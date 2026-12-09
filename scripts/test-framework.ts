@@ -42,7 +42,7 @@ export class TestRunner {
     let failedTests = 0;
 
     for (const suite of this.suites) {
-      console.log(`\n📦 ${suite.name}`);
+      console.log(`\n${suite.name}`);
       console.log("-".repeat(80));
 
       for (const test of suite.tests) {

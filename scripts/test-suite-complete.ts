@@ -576,7 +576,7 @@ async function createCardTests(): Promise<void> {
 // ============================================================================
 
 async function runAllTests() {
-  console.log("\n🎮 Starting Complete Test Suite for Terminal Dungeon\n");
+  console.log("\nStarting Complete Test Suite for Terminal Dungeon\n");
 
   await createLobbyTests();
   await createGameInitTests();
@@ -584,7 +584,7 @@ async function runAllTests() {
   await createInteractionTests();
   await createCardTests();
 
-  console.log("\n✅ All Test Suites Completed!\n");
+  console.log("\nAll Test Suites Completed!\n");
 }
 
 runAllTests().catch(console.error);

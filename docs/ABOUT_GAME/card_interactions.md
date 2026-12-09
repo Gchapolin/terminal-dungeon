@@ -4,7 +4,7 @@ Este documento explica **como as cartas interagem com os jogadores** e **como o 
 
 ---
 
-## 🎴 Visão Geral
+## Visão Geral
 
 As cartas no Terminal Dungeon seguem um ciclo de vida:
 
@@ -16,7 +16,7 @@ Cada tipo de carta tem **comportamentos diferentes** quando interage com jogador
 
 ---
 
-## 📊 Fluxo de Dados
+## Fluxo de Dados
 
 ### Estrutura do Jogador
 
@@ -45,9 +45,9 @@ Power = Level + Σ(bônus dos itens equipados) + efeitos temporários
 
 ---
 
-## 🚪 CARTAS DE PORTAS (Doors)
+## CARTAS DE PORTAS (Doors)
 
-### 1. 👹 MONSTROS
+### 1. MONSTROS
 
 #### Como Aparecem
 ```typescript
@@ -146,7 +146,7 @@ Level: 3, Power: 6
 
 ---
 
-### 2. 😈 MALDIÇÕES (Curses)
+### 2. MALDIÇÕES (Curses)
 
 #### Como Funcionam
 ```typescript
@@ -184,7 +184,7 @@ handleOpen() {
 
 ---
 
-### 3. 🎲 EVENTOS (Events)
+### 3. EVENTOS (Events)
 
 #### Como Funcionam
 ```typescript
@@ -218,9 +218,9 @@ handleOpen() {
 
 ---
 
-## 💎 CARTAS DE TESOUROS (Treasures)
+## CARTAS DE TESOUROS (Treasures)
 
-### 1. ⚔️ ITENS (Items)
+### 1. ITENS (Items)
 
 #### Ciclo de Vida Completo
 
@@ -307,7 +307,7 @@ Level: 5, Power: 9
 
 ---
 
-### 2. ⚡ INSTANTÂNEOS (Instant)
+### 2. INSTANTÂNEOS (Instant)
 
 #### Como Funcionam
 
@@ -369,7 +369,7 @@ Level: 5, Power: 8  # Não é suficiente!
 
 ---
 
-### 3. 📈 LEVEL-UP (Go Up a Level)
+### 3. LEVEL-UP (Go Up a Level)
 
 #### Como Funcionam
 
@@ -413,12 +413,12 @@ Level: 14, Power: 20
 
 > levelup
 [EVENT] @you used Go Up a Level. Level is now 15.
-[EVENT] 🎉 @you reached Level 15 and WINS THE GAME! 🎉
+[EVENT] @you reached Level 15 and WINS THE GAME!
 ```
 
 ---
 
-## 🔄 Sistema de Tiers (Progressão)
+## Sistema de Tiers (Progressão)
 
 ### Como Afeta o Sorteio
 
@@ -467,7 +467,7 @@ drawCardWithTier(deck, playerLevel) {
 
 ---
 
-## 💀 Morte e Penalidades
+## Morte e Penalidades
 
 ### Como a Morte Afeta o Jogador
 
@@ -500,7 +500,7 @@ startTurn(player) {
 
 ---
 
-## 🤝 Interação Entre Jogadores
+## Interação Entre Jogadores
 
 ### 1. Ajuda (Help)
 
@@ -550,7 +550,7 @@ handleMod(playerId, value) {
 
 ---
 
-## 🎯 Resumo dos Fluxos
+## Resumo dos Fluxos
 
 ### Monstro
 ```
@@ -578,7 +578,7 @@ Deck → Sorteio → Mão → Usar (1x/turno) → +1 Nível → Descarte
 
 ---
 
-## 📝 Exemplo Completo de Turno
+## Exemplo Completo de Turno
 
 ```bash
 # Estado inicial
@@ -622,7 +622,7 @@ Level: 5, Power: 9, Hand: 5 cards
 
 ---
 
-## 🔑 Pontos-Chave
+## Pontos-Chave
 
 1. **Cartas nunca "flutuam"** - sempre estão em: deck, mão, equipadas, ou descarte
 2. **Tier system** garante progressão natural
@@ -632,10 +632,10 @@ Level: 5, Power: 9, Hand: 5 cards
 6. **Cliente só envia comandos** - server processa tudo
 
 Isso garante:
-- ✅ Sem trapaça (server valida tudo)
-- ✅ Sincronização automática
-- ✅ Regras consistentes
-- ✅ Fácil adicionar novos tipos de cartas
+- Sem trapaça (server valida tudo)
+- Sincronização automática
+- Regras consistentes
+- Fácil adicionar novos tipos de cartas
 
 ---
 

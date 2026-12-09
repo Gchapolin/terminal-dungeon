@@ -257,19 +257,19 @@ Hand: [Potion +2, Ring +2, Level-Up]
 
 ┌─ TURNO ─────────────────────────────────────────────────────────────────┐
 │                                                                         │
-│  1️⃣  OPEN DOOR                                                          │
+│  1.  OPEN DOOR                                                          │
 │     > open                                                              │
 │     Sistema sorteia: Tier 1 (Level 5 = 100% T1)                         │
 │     Resultado: Orc Warrior Lvl 10                                       │
-│     ❌ Power (9) < Monster (10) → Não é suficiente!                     │
+│     Power (9) < Monster (10) → Não é suficiente!                        │
 │                                                                         │
-│  2️⃣  EQUIPAR ITEM                                                       │
+│  2.  EQUIPAR ITEM                                                       │
 │     > equip 1    (Ring +2)                                              │
 │     Ring move: hand → equipped                                          │
 │     Power recalculado: 5 + 3 + 1 + 2 = 11                               │
-│     ✅ Power (11) >= Monster (10) → Agora é suficiente!                 │
+│     Power (11) >= Monster (10) → Agora é suficiente!                    │
 │                                                                         │
-│  3️⃣  LUTA                                                               │
+│  3.  LUTA                                                               │
 │     > fight                                                             │
 │     Sistema compara: 11 >= 10 → VITÓRIA!                                │
 │     Recompensas:                                                        │
@@ -278,11 +278,11 @@ Hand: [Potion +2, Ring +2, Level-Up]
 │       • Possível pegar Tier 2 agora!                                    │
 │     Resultado: [Chainmail +3 (T2), Potion +4 (T2)]                      │
 │                                                                         │
-│  4️⃣  EQUIPAR NOVO ITEM                                                  │
+│  4.  EQUIPAR NOVO ITEM                                                  │
 │     > equip 2    (Chainmail +3)                                         │
-│     Power agora: 6 + 3 + 3 + 2 = 14 🔥                                  │
+│     Power agora: 6 + 3 + 3 + 2 = 14                                     │
 │                                                                         │
-│  5️⃣  TERMINAR TURNO                                                     │
+│  5.  TERMINAR TURNO                                                     │
 │     > end                                                               │
 │     Hand check: 3 cards (< 5) → OK                                      │
 │     Reset: levelUpsThisTurn = 0                                         │
@@ -295,35 +295,35 @@ Hand: [Potion +2, Ring +2, Level-Up]
   RESUMO DAS REGRAS DE INTERAÇÃO
 ================================================================================
 
-✅ CARTAS SEMPRE ESTÃO EM UM DESTES ESTADOS:
+CARTAS SEMPRE ESTÃO EM UM DESTES ESTADOS:
    • Deck (embaralhado)
    • Mão do jogador (max 5)
    • Equipadas (sem limite)
    • Descarte
    • Em combate (temporário para monstros)
 
-✅ PODER É CALCULADO, NÃO ARMAZENADO:
+PODER É CALCULADO, NÃO ARMAZENADO:
    Power = Level + Σ(equipped bonuses)
    → Recalculado sempre que necessário
 
-✅ SERVIDOR É AUTORITATIVO:
+SERVIDOR É AUTORITATIVO:
    • Cliente envia comandos
    • Servidor valida e processa
    • Servidor broadcast mudanças
    → Impossível trapacear!
 
-✅ TIER SYSTEM:
+TIER SYSTEM:
    • Baseado no nível do jogador
    • Garante progressão natural
    • Mantém variedade (T1 sempre possível)
 
-✅ LIMITES:
+LIMITES:
    • Mão: 5 cartas (excesso doado)
    • Level-ups: 1 por turno
    • Modificadores: 1 por monstro
    • Ajudantes: 1 por combate
 
-✅ ESTADOS SÃO IMUTÁVEIS NO CLIENTE:
+ESTADOS SÃO IMUTÁVEIS NO CLIENTE:
    • Cliente apenas renderiza
    • Mudanças vêm do servidor
    • Sincronização automática

@@ -1,20 +1,20 @@
-# 🎮 Terminal Dungeon - Guia LAN
+# Terminal Dungeon - Guia LAN
 
 Este guia explica como configurar e jogar Terminal Dungeon em rede local (LAN).
 
 ---
 
-## 🎯 Visão Geral
+## Visão Geral
 
 Terminal Dungeon é um jogo **LAN-only** (rede local):
-- ✅ Todos os jogadores na mesma rede
-- ✅ Descoberta automática via UDP
-- ✅ Zero configuração complexa
-- ✅ Perfeito para universidades, casas, eventos
+- Todos os jogadores na mesma rede
+- Descoberta automática via UDP
+- Zero configuração complexa
+- Perfeito para universidades, casas, eventos
 
 ---
 
-## 📋 Requisitos
+## Requisitos
 
 - **Jogadores:** 2-6 na mesma rede local
 - **Rede:** Mesma subnet (ex: 192.168.1.x)
@@ -26,7 +26,7 @@ Terminal Dungeon é um jogo **LAN-only** (rede local):
 
 ---
 
-## 🚀 Setup Rápido (Mesma Máquina)
+## Setup Rápido (Mesma Máquina)
 
 Teste localmente antes de tentar em múltiplos dispositivos:
 
@@ -52,9 +52,9 @@ Enter name: Alice
 
 ---
 
-## 🪟 Servidor em WSL (Windows Subsystem for Linux)
+## Servidor em WSL (Windows Subsystem for Linux)
 
-**⚠️ IMPORTANTE: Se você está rodando o servidor em WSL, precisa configurar port forwarding!**
+**IMPORTANTE: Se você está rodando o servidor em WSL, precisa configurar port forwarding!**
 
 ### O que é WSL?
 
@@ -64,10 +64,10 @@ WSL permite rodar Linux dentro do Windows. Mas tem uma limitação: **WSL fica e
 
 | Situação | Precisa configurar? |
 |----------|---------------------|
-| Servidor rodando em **WSL** | ✅ **SIM** (este guia) |
-| Servidor rodando em **Windows PowerShell** | ❌ Não (funciona direto) |
-| Servidor rodando em **Linux nativo** | ❌ Não (funciona direto) |
-| Cliente conectando ao servidor | ❌ **Nunca** (só servidor precisa) |
+| Servidor rodando em **WSL** | **SIM** (este guia) |
+| Servidor rodando em **Windows PowerShell** | Não (funciona direto) |
+| Servidor rodando em **Linux nativo** | Não (funciona direto) |
+| Cliente conectando ao servidor | **Nunca** (só servidor precisa) |
 
 ### Setup WSL (Apenas no PC do Servidor)
 
@@ -136,18 +136,18 @@ netsh interface portproxy delete v4tov4 listenaddress=0.0.0.0 listenport=4024
 netsh advfirewall firewall delete rule name="Terminal Dungeon"
 ```
 
-### ⚠️ Clientes NÃO Precisam Fazer Nada
+### Clientes NÃO Precisam Fazer Nada
 
 Se você está **conectando a um servidor** (não hospedando):
-- ❌ **Não** precisa configurar port forwarding
-- ❌ **Não** precisa executar comandos PowerShell
-- ✅ Apenas execute `npm run client` e use `join <código>`
+- **Não** precisa configurar port forwarding
+- **Não** precisa executar comandos PowerShell
+- Apenas execute `npm run client` e use `join <código>`
 
 **Port forwarding é necessário APENAS no PC que roda o servidor em WSL!**
 
 ---
 
-## 🌐 Setup em Múltiplos Dispositivos
+## Setup em Múltiplos Dispositivos
 
 ### Passo 1: Verificar Conectividade
 
@@ -162,9 +162,9 @@ ip addr | grep inet
 ipconfig
 
 # Exemplo de IPs na mesma rede:
-# PC 1: 192.168.1.100 ✅
-# PC 2: 192.168.1.101 ✅
-# PC 3: 192.168.1.102 ✅
+# PC 1: 192.168.1.100
+# PC 2: 192.168.1.101
+# PC 3: 192.168.1.102
 ```
 
 ### Passo 2: Abrir Firewall
@@ -227,11 +227,11 @@ Enter your name: Bob
 
 ---
 
-## 🎓 Uso em Universidades (eduroam)
+## Uso em Universidades (eduroam)
 
 Muitas universidades usam **client isolation** no Wi-Fi, que impede comunicação direta entre dispositivos.
 
-### ⚠️ Problema Comum
+### Problema Comum
 
 ```bash
 > list
@@ -240,7 +240,7 @@ No lobbies found.
 
 Isso significa que o Wi-Fi da universidade bloqueia UDP broadcast.
 
-### ✅ Soluções
+### Soluções
 
 #### Solução 1: Rede Ethernet Cabeada (Recomendado)
 
@@ -292,14 +292,14 @@ Recomendação: TP-Link TL-SF1005D (5 portas)
 ```
 
 **Vantagens:**
-- ✅ Funciona sempre
-- ✅ Portátil (leva para qualquer lugar)
-- ✅ Independente da rede universitária
-- ✅ Zero configuração
+- Funciona sempre
+- Portátil (leva para qualquer lugar)
+- Independente da rede universitária
+- Zero configuração
 
 ---
 
-## 🐛 Troubleshooting
+## Troubleshooting
 
 ### Problema: "No lobbies found"
 
@@ -326,7 +326,7 @@ sudo ufw disable
 
 **Causas:**
 - Servidor não está rodando
-- **Servidor em WSL sem port forwarding configurado** ⚠️
+- **Servidor em WSL sem port forwarding configurado**
 - Firewall bloqueando porta TCP
 - IP incorreto
 
@@ -387,7 +387,7 @@ npm run build
 
 ---
 
-## 📊 Especificações Técnicas
+## Especificações Técnicas
 
 | Item | Valor |
 |------|-------|
@@ -403,7 +403,7 @@ npm run build
 
 ---
 
-## 🎮 Comandos Essenciais
+## Comandos Essenciais
 
 ### No Lobby
 ```bash
@@ -439,7 +439,7 @@ rules             # Resumo das regras
 
 ---
 
-## 🎯 Dicas de Uso
+## Dicas de Uso
 
 ### Para Eventos/LAN Parties
 
@@ -474,7 +474,7 @@ rules             # Resumo das regras
 
 ---
 
-## 📚 Documentação Adicional
+## Documentação Adicional
 
 - **[README.md](README.md)** - Visão geral do projeto
 - **[docs/commands.md](docs/commands.md)** - Referência completa de comandos
@@ -486,7 +486,7 @@ rules             # Resumo das regras
 
 ---
 
-## 🎉 Divirta-se!
+## Divirta-se!
 
 Terminal Dungeon foi feito para ser simples e funcionar perfeitamente em LAN.
 
@@ -495,4 +495,4 @@ Terminal Dungeon foi feito para ser simples e funcionar perfeitamente em LAN.
 - Depois teste com 2 PCs na mesma rede
 - Então convide mais amigos!
 
-Boa sorte nas masmorras! 🗡️🐉✨
+Boa sorte nas masmorras!

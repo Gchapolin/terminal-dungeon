@@ -46,7 +46,7 @@ if (mode === "send") {
     const buffer = Buffer.from(message);
     socket.send(buffer, UDP_PORT, "255.255.255.255", (err) => {
       if (err) {
-        console.error(`[${new Date().toISOString()}] ❌ Failed to send:`, err.message);
+        console.error(`[${new Date().toISOString()}] Failed to send:`, err.message);
       } else {
         console.log(`[${new Date().toISOString()}] ✓ Sent beacon #${count}`);
       }
@@ -69,7 +69,7 @@ if (mode === "send") {
       console.log(`  Content:`, data);
       console.log();
     } catch (err) {
-      console.log(`[${new Date().toISOString()}] ⚠️  Received non-JSON message from ${rinfo.address}`);
+      console.log(`[${new Date().toISOString()}] Received non-JSON message from ${rinfo.address}`);
     }
   });
 
@@ -94,7 +94,7 @@ if (mode === "send") {
   console.log("  ✓ Both devices must be on the same network");
   console.log("  ✓ Firewall must allow UDP port 9999");
   console.log("\nCommon issues:");
-  console.log("  ❌ No beacons received = Firewall or network isolation");
-  console.log("  ❌ Socket bind error = Port already in use");
+  console.log("  No beacons received = Firewall or network isolation");
+  console.log("  Socket bind error = Port already in use");
   process.exit(1);
 }

@@ -117,5 +117,5 @@ All submissions require review. We'll:
 
 Open an issue with the "question" label or join discussions.
 
-Thank you for contributing! 🎉
+Thank you for contributing!
 

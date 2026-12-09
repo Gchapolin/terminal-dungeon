@@ -29,7 +29,7 @@ export class GameSimulator {
   }
 
   async initialize(): Promise<void> {
-    this.log("🎮 Initializing Game Simulator", "cyan");
+    this.log("Initializing Game Simulator", "cyan");
     this.log(`Players: ${this.config.numPlayers}`, "dim");
     this.log(`Max Turns: ${this.config.maxTurns}`, "dim");
     this.log("");
@@ -56,7 +56,7 @@ export class GameSimulator {
     const doorDeck = Array.from(doorDecks.values())[0];
     const treasureDeck = Array.from(treasureDecks.values())[0];
 
-    this.log(`\n📦 Loaded ${doorDeck.cards.length} door cards, ${treasureDeck.cards.length} treasure cards`, "cyan");
+    this.log(`\nLoaded ${doorDeck.cards.length} door cards, ${treasureDeck.cards.length} treasure cards`, "cyan");
 
     // Create game
     this.game = new Game(
@@ -68,7 +68,7 @@ export class GameSimulator {
       { janelaMs: 0 } // scripted players never pass: no combat window
     );
 
-    this.log("\n✅ Game initialized!\n", "green");
+    this.log("\nGame initialized!\n", "green");
   }
 
   async simulate(): Promise<void> {
@@ -93,7 +93,7 @@ export class GameSimulator {
       const success = await this.executePhaseAction(activePlayerId, phase);
 
       if (!success) {
-        this.log(`  ⚠️  Failed to execute action in ${phase} phase`, "yellow");
+        this.log(`  Failed to execute action in ${phase} phase`, "yellow");
       }
 
       // Check if turn completed
@@ -141,7 +141,7 @@ export class GameSimulator {
 
     if (result.success && this.config.verbose) {
       for (const event of result.events) {
-        this.log(`    📢 ${event}`, "dim");
+        this.log(`    ${event}`, "dim");
       }
     }
 
@@ -160,9 +160,9 @@ export class GameSimulator {
       const result = this.game.processAction({ playerId, kind: "FIGHT" });
 
       if (this.config.verbose) {
-        this.log(`    ⚔️  Fighting! Power: ${fight.playerPower} vs ${fight.monsterPower}`, "dim");
+        this.log(`    Fighting! Power: ${fight.playerPower} vs ${fight.monsterPower}`, "dim");
         for (const event of result.events) {
-          this.log(`    📢 ${event}`, "dim");
+          this.log(`    ${event}`, "dim");
         }
       }
 
@@ -171,9 +171,9 @@ export class GameSimulator {
       const result = this.game.processAction({ playerId, kind: "FLEE" });
 
       if (this.config.verbose) {
-        this.log(`    🏃 Fleeing! Power too low: ${fight.playerPower} vs ${fight.monsterPower}`, "dim");
+        this.log(`    Fleeing! Power too low: ${fight.playerPower} vs ${fight.monsterPower}`, "dim");
         for (const event of result.events) {
-          this.log(`    📢 ${event}`, "dim");
+          this.log(`    ${event}`, "dim");
         }
       }
 
@@ -186,7 +186,7 @@ export class GameSimulator {
 
     if (result.success && this.config.verbose) {
       for (const event of result.events) {
-        this.log(`    📢 ${event}`, "dim");
+        this.log(`    ${event}`, "dim");
       }
     }
 
@@ -202,7 +202,7 @@ export class GameSimulator {
 
     if (result.success && this.config.verbose) {
       for (const event of result.events) {
-        this.log(`    📢 ${event}`, "dim");
+        this.log(`    ${event}`, "dim");
       }
     }
 
@@ -210,16 +210,7 @@ export class GameSimulator {
   }
 
   private logAction(playerName: string, phase: GamePhase): void {
-    const phaseEmoji = {
-      OPEN_DOOR: "🚪",
-      FIGHT: "⚔️",
-      OPTIONAL_TROUBLE: "🎲",
-      LOOT: "💎",
-      END_TURN: "🔚",
-      LOBBY: "🏠",
-    };
-
-    this.log(`${phaseEmoji[phase] || "▶️"}  ${playerName} - ${phase}`, "bright");
+    this.log(`${playerName} - ${phase}`, "bright");
   }
 
   private logTurnComplete(turnNumber: number): void {
@@ -227,7 +218,7 @@ export class GameSimulator {
   }
 
   private logFinalStats(): void {
-    this.log("\n📊 FINAL STATISTICS", "cyan");
+    this.log("\nFINAL STATISTICS", "cyan");
     this.log("-".repeat(80), "dim");
 
     for (const playerId of this.playerIds) {
@@ -248,7 +239,7 @@ export class GameSimulator {
       }
     }
 
-    this.log(`\n📈 Game Stats:`, "cyan");
+    this.log(`\nGame Stats:`, "cyan");
     this.log(`  Total Turns: ${this.turnCount}`, "dim");
     this.log(`  Total Actions: ${this.actionCount}`, "dim");
     this.log(`  Cards in Doors Deck: ${this.game.state.doorsDeck.length}`, "dim");
@@ -305,7 +296,7 @@ async function runSimulation() {
     console.log("\n");
   }
 
-  console.log("🎉 All simulations completed!\n");
+  console.log("All simulations completed!\n");
 }
 
 runSimulation().catch(console.error);

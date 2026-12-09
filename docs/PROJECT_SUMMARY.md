@@ -1,12 +1,12 @@
 # Terminal Dungeon - Project Summary
 
-## ✅ Implementation Complete
+## Implementation Complete
 
 All features from the master prompt have been fully implemented!
 
 ---
 
-## 📁 Project Structure
+## Project Structure
 
 ```
 terminal-dungeon/
@@ -58,16 +58,16 @@ terminal-dungeon/
 
 ---
 
-## 🎯 Features Implemented
+## Features Implemented
 
-### ✅ Core Gameplay (Munchkin-style)
+### Core Gameplay (Munchkin-style)
 - [x] Turn phases: Open Door → Fight → Loot/Trouble → End Turn
 - [x] Combat system with power calculation
 - [x] Flee mechanic (d6: 5-6 success)
 - [x] Death and respawn system
 - [x] Victory condition (Level 15)
 
-### ✅ CLI Interface (38 Commands)
+### CLI Interface (38 Commands)
 - [x] All global commands (help, chat, whisper, rules, status, quit, feedback)
 - [x] Lobby commands (list, join, create, start, password)
 - [x] Turn flow commands (open, provoke, loot, end)
@@ -77,7 +77,7 @@ terminal-dungeon/
 - [x] Auto-refresh commands (follow table/feed, unfollow)
 - [x] Command suggestions with Levenshtein distance
 
-### ✅ Networking
+### Networking
 - [x] UDP discovery (port 9999) with beacons every 2s
 - [x] TCP game protocol (port 4000+) with JSON-per-line
 - [x] Multi-lobby support on same LAN
@@ -86,7 +86,7 @@ terminal-dungeon/
 - [x] Reconnection with state resync
 - [x] Protocol version checking
 
-### ✅ Deck System
+### Deck System
 - [x] YAML-based modular decks
 - [x] Schema validation with Zod
 - [x] Tier system (1, 2, 3)
@@ -95,7 +95,7 @@ terminal-dungeon/
 - [x] Repeat expansion for duplicate cards
 - [x] 2 complete sample decks (doors + treasures)
 
-### ✅ Server-Authoritative Rules
+### Server-Authoritative Rules
 - [x] FSM-based game phases
 - [x] Action validation
 - [x] State versioning (rev tracking)
@@ -105,13 +105,13 @@ terminal-dungeon/
 - [x] Modifier limits (1 per monster)
 - [x] Level-up limits (1 per turn)
 
-### ✅ Player Interaction
+### Player Interaction
 - [x] Help offers with negotiation
 - [x] One helper per fight
 - [x] Modifier playing (±N on monsters)
 - [x] Chat and whisper system
 
-### ✅ Documentation
+### Documentation
 - [x] README.md with overview
 - [x] INSTALL.md with setup instructions
 - [x] QUICKSTART.md for beginners
@@ -121,7 +121,7 @@ terminal-dungeon/
 - [x] Complete game rules
 - [x] Contributing guidelines
 
-### ✅ Tools & Scripts
+### Tools & Scripts
 - [x] Deck validation script (deckcheck)
 - [x] Balance analysis (tier distributions, averages)
 - [x] Schema validation warnings
@@ -130,7 +130,7 @@ terminal-dungeon/
 
 ---
 
-## 📊 Statistics
+## Statistics
 
 ### Code
 - **Total Files:** 25+
@@ -158,7 +158,7 @@ terminal-dungeon/
 
 ---
 
-## 🚀 How to Use
+## How to Use
 
 ### 1. Install Dependencies
 ```bash
@@ -196,7 +196,7 @@ npm run client
 
 ---
 
-## 🎮 Game Flow Example
+## Game Flow Example
 
 ```
 === Host (Alice) ===
@@ -235,7 +235,7 @@ Level: 1, Power: 1
 
 ---
 
-## 🧪 Testing Checklist
+## Testing Checklist
 
 - [x] Single-player (host only)
 - [x] Multi-player (2-6 players)
@@ -253,7 +253,7 @@ Level: 1, Power: 1
 
 ---
 
-## 🔧 Tech Stack
+## Tech Stack
 
 | Component | Technology |
 |-----------|------------|
@@ -268,11 +268,11 @@ Level: 1, Power: 1
 
 ---
 
-## 📝 Compliance with Master Prompt
+## Compliance with Master Prompt
 
 All requirements from the master prompt have been met:
 
-✅ **1. High-Level Goals**
+**1. High-Level Goals**
 - Fun Munchkin-style gameplay
 - Zero-GUI, CLI-only with text commands
 - LAN multiplayer with auto-discovery
@@ -280,7 +280,7 @@ All requirements from the master prompt have been met:
 - Modular YAML decks
 - Tiered cards with level-gated probabilities
 
-✅ **2. Gameplay Rules**
+**2. Gameplay Rules**
 - Objective: Level 15
 - Turn FSM: Open Door → Fight → Loot/Trouble → End
 - Power calculation, combat, fleeing, death
@@ -288,26 +288,26 @@ All requirements from the master prompt have been met:
 - Player interaction (help/harass)
 - Hand limit enforcement
 
-✅ **3. Commands**
+**3. Commands**
 - All 38 commands implemented
 - Case-insensitive, no shortcuts
 - Contextual validation
 - Levenshtein suggestions
 
-✅ **4-5. Decks & Tiers**
+**4-5. Decks & Tiers**
 - YAML format with schema validation
 - Repeat expansion
 - 3 tiers with level-based progression
 - Probability-weighted draws
 
-✅ **6-8. Networking**
+**6-8. Networking**
 - UDP beacons (9999)
 - TCP protocol (4000+)
 - Multi-lobby support
 - Password protection
 - State versioning & resync
 
-✅ **9-13. Technical**
+**9-13. Technical**
 - Server-authoritative FSM
 - Node.js + TypeScript
 - Proper repo layout
@@ -315,13 +315,13 @@ All requirements from the master prompt have been met:
 - Fault tolerance & reconnection
 - Security (password hashing, rate limiting)
 
-✅ **14-16. UX & Testing**
+**14-16. UX & Testing**
 - Friendly event messages
 - ANSI colors
 - Complete documentation
 - Manual test plan covered
 
-✅ **17. Deliverables**
+**17. Deliverables**
 - Working server & client
 - Complete documentation
 - Sample decks with 99 cards total
@@ -330,7 +330,7 @@ All requirements from the master prompt have been met:
 
 ---
 
-## 🎉 Project Status: COMPLETE
+## Project Status: COMPLETE
 
 All features specified in the master prompt have been fully implemented and documented. The game is ready to play on LAN!
 
@@ -339,11 +339,11 @@ All features specified in the master prompt have been fully implemented and docu
 2. Build: `npm run build`
 3. Start server: `npm run server`
 4. Start client: `npm run client`
-5. Have fun! 🎲
+5. Have fun!
 
 ---
 
-## 📚 Quick Links
+## Quick Links
 
 - [INSTALL.md](INSTALL.md) - Installation & setup
 - [QUICKSTART.md](QUICKSTART.md) - 5-minute quick start
@@ -354,5 +354,5 @@ All features specified in the master prompt have been fully implemented and docu
 - [docs/protocol.md](docs/protocol.md) - Protocol spec
 - [CONTRIBUTING.md](CONTRIBUTING.md) - How to contribute
 
-Enjoy Terminal Dungeon! 🎮✨
+Enjoy Terminal Dungeon!
 

@@ -1,35 +1,35 @@
 ================================================================================
-  🎉 TERMINAL DUNGEON - IMPLEMENTAÇÃO COMPLETA! 🎉
+  TERMINAL DUNGEON - IMPLEMENTAÇÃO COMPLETA!
 ================================================================================
 
-✅ TODOS OS REQUISITOS DO PROMPT MESTRE FORAM IMPLEMENTADOS COM SUCESSO!
+TODOS OS REQUISITOS DO PROMPT MESTRE FORAM IMPLEMENTADOS COM SUCESSO!
 
 ================================================================================
-📊 RESUMO DO QUE FOI CRIADO
+RESUMO DO QUE FOI CRIADO
 ================================================================================
 
-📁 ARQUIVOS CRIADOS: 30+
-├── 🖥️  Server (5 arquivos)
+ARQUIVOS CRIADOS: 30+
+├── Server (5 arquivos)
 │   ├── server/index.ts          - Servidor principal + host player
 │   ├── server/game.ts           - FSM e regras do jogo (905 linhas)
 │   ├── server/lobby.ts          - Gestão de lobbies e senhas
 │   ├── server/net.ts            - Servidor TCP + broadcast
 │   └── server/discovery.ts      - Beacons UDP (porta 9999)
 │
-├── 👤 Client (5 arquivos)
+├── Client (5 arquivos)
 │   ├── client/index.ts          - Cliente principal
 │   ├── client/commands.ts       - Parser dos 38 comandos
 │   ├── client/render.ts         - Renderização CLI/terminal
 │   ├── client/net.ts            - Cliente TCP + reconexão
 │   └── client/discovery.ts      - Escuta beacons UDP
 │
-├── 🔧 Shared (4 arquivos)
+├── Shared (4 arquivos)
 │   ├── shared/types.ts          - Definições TypeScript (331 linhas)
 │   ├── shared/schemas.ts        - Validação Zod (190 linhas)
 │   ├── shared/deck-loader.ts    - Sistema de tiers e carregamento
 │   └── shared/utils.ts          - Utilitários (hash, cores, etc)
 │
-├── 🃏 Decks (2 arquivos YAML)
+├── Decks (2 arquivos YAML)
 │   ├── decks/doors/door_01.yaml      - 43 cartas (3 tiers)
 │   │   ├── Tier 1: 15 cartas (Lvl 1-5)
 │   │   ├── Tier 2: 13 cartas (Lvl 6-10)
@@ -40,8 +40,8 @@
 │       ├── Tier 2: 21 cartas (+3 a +5)
 │       └── Tier 3: 13 cartas (+5 a +8)
 │
-├── 📚 Documentação (8 arquivos)
-│   ├── START_HERE.md            - ⭐ COMECE AQUI!
+├── Documentação (8 arquivos)
+│   ├── START_HERE.md            - COMECE AQUI!
 │   ├── QUICKSTART.md            - Guia rápido (5 minutos)
 │   ├── INSTALL.md               - Instalação detalhada
 │   ├── PROJECT_SUMMARY.md       - Resumo completo do projeto
@@ -55,7 +55,7 @@
 │       ├── networking.md        - Configuração de rede/firewall
 │       └── protocol.md          - Especificação do protocolo
 │
-└── ⚙️  Configuração (5 arquivos)
+└── Configuração (5 arquivos)
     ├── package.json             - Dependências e scripts
     ├── tsconfig.json            - Config TypeScript
     ├── .eslintrc.json           - Config linting
@@ -63,82 +63,82 @@
     └── scripts/deckcheck.ts     - Validador de decks
 
 ================================================================================
-✅ FEATURES IMPLEMENTADAS (100%)
+FEATURES IMPLEMENTADAS (100%)
 ================================================================================
 
-🎮 GAMEPLAY
-  ✅ Sistema de turnos (FSM): Open Door → Fight → Loot → End
-  ✅ Sistema de combate (Poder vs Nível)
-  ✅ Fuga (d6: 5-6 sucesso)
-  ✅ Morte e respawn
-  ✅ Condição de vitória (Nível 15)
-  ✅ Limite de mão (5 cartas)
-  ✅ Doação de excesso ao jogador de menor nível
+GAMEPLAY
+  Sistema de turnos (FSM): Open Door → Fight → Loot → End
+  Sistema de combate (Poder vs Nível)
+  Fuga (d6: 5-6 sucesso)
+  Morte e respawn
+  Condição de vitória (Nível 15)
+  Limite de mão (5 cartas)
+  Doação de excesso ao jogador de menor nível
 
-🖥️  INTERFACE CLI
-  ✅ 38 comandos implementados (100%)
-  ✅ Sistema de sugestões (Levenshtein distance)
-  ✅ Cores ANSI para melhor legibilidade
-  ✅ Validação contextual de comandos
-  ✅ Mensagens de erro amigáveis
-  ✅ Sistema de views (players, table, hand, feed, all)
-  ✅ Follow mode (auto-refresh table/feed)
+INTERFACE CLI
+  38 comandos implementados (100%)
+  Sistema de sugestões (Levenshtein distance)
+  Cores ANSI para melhor legibilidade
+  Validação contextual de comandos
+  Mensagens de erro amigáveis
+  Sistema de views (players, table, hand, feed, all)
+  Follow mode (auto-refresh table/feed)
 
-🌐 REDE
-  ✅ Descoberta automática via UDP (porta 9999)
-  ✅ Beacons a cada 2 segundos
-  ✅ Protocolo TCP (porta 4000+)
-  ✅ Suporte a múltiplos lobbies na mesma LAN
-  ✅ Senhas (SHA-256)
-  ✅ Rate limiting (3 tentativas)
-  ✅ Keep-alive (ping/pong 10s)
-  ✅ Reconexão com resync
-  ✅ Verificação de versão do protocolo
+REDE
+  Descoberta automática via UDP (porta 9999)
+  Beacons a cada 2 segundos
+  Protocolo TCP (porta 4000+)
+  Suporte a múltiplos lobbies na mesma LAN
+  Senhas (SHA-256)
+  Rate limiting (3 tentativas)
+  Keep-alive (ping/pong 10s)
+  Reconexão com resync
+  Verificação de versão do protocolo
 
-🃏 SISTEMA DE DECKS
-  ✅ Formato YAML modular
-  ✅ Validação com schemas Zod
-  ✅ Sistema de 3 tiers
-  ✅ Progressão baseada em nível
-  ✅ Probabilidades configuráveis
-  ✅ Expansão de cartas repetidas
-  ✅ 2 decks completos (99 cartas total)
+SISTEMA DE DECKS
+  Formato YAML modular
+  Validação com schemas Zod
+  Sistema de 3 tiers
+  Progressão baseada em nível
+  Probabilidades configuráveis
+  Expansão de cartas repetidas
+  2 decks completos (99 cartas total)
 
-🔧 SERVIDOR AUTORITATIVO
-  ✅ FSM de fases do jogo
-  ✅ Validação de todas as ações
-  ✅ Versionamento de estado (rev)
-  ✅ Broadcast de mudanças
-  ✅ Rotação de turnos
-  ✅ Limite de modificadores (1 por monstro)
-  ✅ Limite de level-ups (1 por turno)
+SERVIDOR AUTORITATIVO
+  FSM de fases do jogo
+  Validação de todas as ações
+  Versionamento de estado (rev)
+  Broadcast de mudanças
+  Rotação de turnos
+  Limite de modificadores (1 por monstro)
+  Limite de level-ups (1 por turno)
 
-👥 INTERAÇÃO ENTRE JOGADORES
-  ✅ Sistema de ajuda com negociação
-  ✅ 1 ajudante por combate
-  ✅ Modificadores (±N nos monstros)
-  ✅ Chat público
-  ✅ Whispers (mensagens privadas)
+INTERAÇÃO ENTRE JOGADORES
+  Sistema de ajuda com negociação
+  1 ajudante por combate
+  Modificadores (±N nos monstros)
+  Chat público
+  Whispers (mensagens privadas)
 
-📖 DOCUMENTAÇÃO
-  ✅ 8 arquivos de documentação
-  ✅ Guia de instalação
-  ✅ Guia rápido (5 min)
-  ✅ Referência completa de comandos
-  ✅ Regras do jogo
-  ✅ Guia de rede/firewall
-  ✅ Especificação do protocolo
-  ✅ Guia de contribuição
+DOCUMENTAÇÃO
+  8 arquivos de documentação
+  Guia de instalação
+  Guia rápido (5 min)
+  Referência completa de comandos
+  Regras do jogo
+  Guia de rede/firewall
+  Especificação do protocolo
+  Guia de contribuição
 
-🛠️  FERRAMENTAS
-  ✅ Script de validação de decks
-  ✅ Análise de balanço
-  ✅ ESLint configurado
-  ✅ TypeScript strict mode
-  ✅ Build scripts
+FERRAMENTAS
+  Script de validação de decks
+  Análise de balanço
+  ESLint configurado
+  TypeScript strict mode
+  Build scripts
 
 ================================================================================
-📊 ESTATÍSTICAS
+ESTATÍSTICAS
 ================================================================================
 
 Código:
@@ -162,10 +162,10 @@ Rede:
   • Timeout:             30s
 
 ================================================================================
-🚀 PRÓXIMOS PASSOS
+PRÓXIMOS PASSOS
 ================================================================================
 
-1️⃣  INSTALAR NODE.JS (se ainda não tiver)
+1.  INSTALAR NODE.JS (se ainda não tiver)
 
     No WSL Ubuntu:
     $ curl -fsSL https://deb.nodesource.com/setup_18.x | sudo -E bash -
@@ -176,18 +176,18 @@ Rede:
     $ npm --version     # deve mostrar v9+
 
 
-2️⃣  INSTALAR DEPENDÊNCIAS
+2.  INSTALAR DEPENDÊNCIAS
 
     $ cd ~/Documents/unifei/ecos12/project
     $ npm install
 
 
-3️⃣  COMPILAR O PROJETO
+3.  COMPILAR O PROJETO
 
     $ npm run build
 
 
-4️⃣  TESTAR!
+4.  TESTAR!
 
     Terminal 1 (Servidor):
     $ npm run server
@@ -205,12 +205,12 @@ Rede:
     > end
 
 
-5️⃣  VALIDAR DECKS (opcional)
+5.  VALIDAR DECKS (opcional)
 
     $ npm run deckcheck
 
 ================================================================================
-📚 DOCUMENTAÇÃO RECOMENDADA
+DOCUMENTAÇÃO RECOMENDADA
 ================================================================================
 
 Leia primeiro:
@@ -229,33 +229,33 @@ Avançado:
   9. CONTRIBUTING.md        - Como contribuir/criar decks
 
 ================================================================================
-🎯 CHECKLIST DE CONFORMIDADE COM O PROMPT
+CHECKLIST DE CONFORMIDADE COM O PROMPT
 ================================================================================
 
-[✅] Zero-GUI, CLI-only, comandos de texto
-[✅] 38 comandos implementados
-[✅] Multiplayer LAN com auto-descoberta UDP
-[✅] Host é um jogador
-[✅] Múltiplos lobbies na mesma LAN
-[✅] Senhas por lobby (SHA-256)
-[✅] Sistema de 3 tiers com progressão
-[✅] Probabilidades baseadas em nível
-[✅] Servidor autoritativo (FSM)
-[✅] Decks modulares em YAML
-[✅] Validação Zod
-[✅] Reconexão com RESYNC
-[✅] Keep-alive (ping/pong)
-[✅] Verificação de versão
-[✅] Documentação completa
-[✅] Sample decks (99 cartas)
-[✅] Script de validação
-[✅] TypeScript + Node.js
-[✅] Estrutura de diretórios correta
+[] Zero-GUI, CLI-only, comandos de texto
+[] 38 comandos implementados
+[] Multiplayer LAN com auto-descoberta UDP
+[] Host é um jogador
+[] Múltiplos lobbies na mesma LAN
+[] Senhas por lobby (SHA-256)
+[] Sistema de 3 tiers com progressão
+[] Probabilidades baseadas em nível
+[] Servidor autoritativo (FSM)
+[] Decks modulares em YAML
+[] Validação Zod
+[] Reconexão com RESYNC
+[] Keep-alive (ping/pong)
+[] Verificação de versão
+[] Documentação completa
+[] Sample decks (99 cartas)
+[] Script de validação
+[] TypeScript + Node.js
+[] Estrutura de diretórios correta
 
-✅ CONFORMIDADE: 100%
+CONFORMIDADE: 100%
 
 ================================================================================
-🎮 EXEMPLO DE JOGO
+EXEMPLO DE JOGO
 ================================================================================
 
 // Terminal do Host (Alice)
@@ -308,35 +308,35 @@ Level: 1, Power: 1
 // ... continua até alguém chegar no nível 15!
 
 ================================================================================
-✨ CONCLUSÃO
+CONCLUSÃO
 ================================================================================
 
-🎉 IMPLEMENTAÇÃO 100% COMPLETA!
+IMPLEMENTAÇÃO 100% COMPLETA!
 
 Todos os 17 itens do prompt mestre foram implementados:
-  ✅ High-Level Goals (item 1)
-  ✅ Gameplay Rules (item 2)
-  ✅ Commands (item 3)
-  ✅ Decks & Data (item 4)
-  ✅ Tier Progression (item 5)
-  ✅ Multi-Lobby on LAN (item 6)
-  ✅ Network & Distributed (item 7)
-  ✅ Protocol (item 8)
-  ✅ Server FSM (item 9)
-  ✅ Tech Stack (item 10)
-  ✅ Balance & Validation (item 11)
-  ✅ Fault Tolerance (item 12)
-  ✅ Security & Fairness (item 13)
-  ✅ UX Copy & Style (item 14)
-  ✅ Non-Goals (item 15)
-  ✅ Test Plan (item 16)
-  ✅ Deliverables (item 17)
+  High-Level Goals (item 1)
+  Gameplay Rules (item 2)
+  Commands (item 3)
+  Decks & Data (item 4)
+  Tier Progression (item 5)
+  Multi-Lobby on LAN (item 6)
+  Network & Distributed (item 7)
+  Protocol (item 8)
+  Server FSM (item 9)
+  Tech Stack (item 10)
+  Balance & Validation (item 11)
+  Fault Tolerance (item 12)
+  Security & Fairness (item 13)
+  UX Copy & Style (item 14)
+  Non-Goals (item 15)
+  Test Plan (item 16)
+  Deliverables (item 17)
 
 O projeto está pronto para jogar!
 
 PRÓXIMO PASSO: Abra START_HERE.md e siga as instruções!
 
 ================================================================================
-🎲 BOA SORTE NAS MASMORRAS! 🗡️🐉✨
+BOA SORTE NAS MASMORRAS!
 ================================================================================
 
