@@ -6,9 +6,9 @@
 [![Node](https://img.shields.io/badge/node-%3E%3D18.0.0-brightgreen)](https://nodejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.3-blue)](https://www.typescriptlang.org/)
 
-## Sobre esta versão
+## Novidades
 
-Esta é uma versão modificada do [Terminal Dungeon](https://github.com/hitoshyamamoto/terminal-dungeon), criado por [hitoshyamamoto](https://github.com/hitoshyamamoto). A base vem do projeto original: a rede local, as salas com senha, a busca de salas e a reconexão. Em cima dela, esta versão mudou as regras, as cartas e o jeito de jogar:
+Esta atualização mudou as regras, as cartas e o jeito de jogar:
 
 - **Classes:** 10 classes em cartas de Porta (Guerreiro, Cavaleiro, Ladrão, Bardo, Patrulheiro, Caçador, Mago, Bruxo, Clérigo e Xamã), cada uma com uma habilidade própria (comando `hab`).
 - **Ficha de equipamento:** 7 espaços (cabeça, corpo, pés, duas mãos e dois acessórios). Armas de duas mãos ocupam as duas, e item compatível com a classe dá +1.
@@ -204,12 +204,9 @@ terminal-dungeon/
 
 ---
 
-## Créditos e licença
+## Licença
 
-- **Jogo original:** [Terminal Dungeon](https://github.com/hitoshyamamoto/terminal-dungeon), de [hitoshyamamoto](https://github.com/hitoshyamamoto).
-- **Esta versão:** classes, ficha de equipamento, combate novo, cartas ilustradas, o Mestre, tradução para o português e jogo online, de [Gchapolin](https://github.com/Gchapolin).
-
-Esta versão segue a [licença MIT](LICENSE) do original, e o aviso de copyright do projeto original continua no arquivo LICENSE.
+[MIT](LICENSE) - Veja o arquivo LICENSE para detalhes
 
 ---
 
