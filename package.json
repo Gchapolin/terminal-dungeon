@@ -6,6 +6,7 @@
   "scripts": {
     "build": "tsc",
     "server": "node --loader ts-node/esm server/index.ts",
+    "online": "npm run -s build && node dist/scripts/online.js",
     "client": "node --loader ts-node/esm client/index.ts",
     "test-udp": "node --loader ts-node/esm test-udp.ts",
     "deckcheck": "node --loader ts-node/esm scripts/deckcheck.ts",

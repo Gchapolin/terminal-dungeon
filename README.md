@@ -26,6 +26,18 @@ npm run client
 
 ---
 
+## Play online in the browser
+
+With `ttyd` and `cloudflared` installed (`brew install ttyd cloudflared`), one command starts everything:
+
+```bash
+npm run online
+```
+
+It creates the room, serves the game as a web page and prints the link and the room password. Each friend opens the link in any browser and types a name and the password. Whoever joins first types `start` once everyone is in. Ctrl-C stops everything; the link changes every time.
+
+---
+
 ## What is Terminal Dungeon?
 
 A **text-only multiplayer card game** for 2-6 players on LAN:

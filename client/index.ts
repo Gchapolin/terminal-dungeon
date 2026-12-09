@@ -5,7 +5,7 @@
 import * as readline from "readline";
 import { GameClient } from "./net.js";
 import { Renderer, eventLine, printAbovePrompt, welcomeHint } from "./render.js";
-import { CommandHandler, antesDeEntrar, canonico, completar } from "./commands.js";
+import { CommandHandler, antesDeEntrar, canonico, completar, conexaoDoAmbiente, pedirSenhaDeNovo } from "./commands.js";
 import { ClientDiscovery } from "./discovery.js";
 import type {
   WelcomeMessage,
@@ -26,6 +26,7 @@ class TerminalDungeonClient {
   private myId?: string;
   private connected = false;
   private reconnectAttempts = 0;
+  private salaDireta?: { ip: string; porta: string }; // set by npm run online
 
   constructor() {
     this.rl = readline.createInterface({
@@ -265,7 +266,7 @@ class TerminalDungeonClient {
     }
   }
 
-  private async cmdConnect(ip?: string, portStr?: string): Promise<void> {
+  private async cmdConnect(ip?: string, portStr?: string, direto = false): Promise<void> {
     if (!ip || !portStr) {
       console.log(colorize("Uso: connect <ip> <porta>", "yellow"));
       console.log(colorize("Exemplo: connect 192.168.1.100 4000", "dim"));
@@ -288,8 +289,8 @@ class TerminalDungeonClient {
     // Prompt for password (only its hash is kept; the password never goes over the network)
     const passwordHash = await hashPassword(await this.prompt("Digite a senha da sala: "));
 
-    // Prompt for lobby ID (optional, can use empty string)
-    const lobbyId = await this.prompt("Digite o ID da sala (Enter para pular): ");
+    // Prompt for lobby ID (optional, can use empty string); a connection set up for us skips it
+    const lobbyId = direto ? "" : await this.prompt("Digite o ID da sala (Enter para pular): ");
 
     // Connect
     console.log(colorize(`\nConectando a ${ip}:${port}...`, "cyan"));
@@ -453,6 +454,14 @@ class TerminalDungeonClient {
     ];
 
     if (fatalErrors.some((err) => msg.msg.includes(err))) {
+      const sala = this.salaDireta;
+      if (sala && pedirSenhaDeNovo(msg.msg, true)) {
+        this.client?.disableReconnect();
+        this.client?.disconnect();
+        console.log(colorize("Tente de novo.", "yellow"));
+        void this.cmdConnect(sala.ip, sala.porta, true);
+        return;
+      }
       console.log(
         colorize(
           "\nAtenção: não é possível reconectar. Use 'list' para achar outra sala ou 'quit' para sair.",
@@ -487,6 +496,14 @@ class TerminalDungeonClient {
   }
 
   async start(): Promise<void> {
+    // Opened by npm run online (in the browser): go straight to the room, asking the name and its password; no room search
+    this.salaDireta = conexaoDoAmbiente(process.env);
+    if (this.salaDireta) {
+      await this.cmdConnect(this.salaDireta.ip, this.salaDireta.porta, true).catch((err) =>
+        console.log(colorize(`Erro: ${(err as Error).message}`, "red"))
+      );
+      return;
+    }
     try {
       await this.discovery.start();
     } catch (err) {

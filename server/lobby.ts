@@ -20,6 +20,13 @@ export function lobbyIdAccepted(expected: string, given: string | undefined): bo
   return !given || given === expected;
 }
 
+// Sent to the whole room when someone joins before the game starts
+export function avisoDeEntrada(lobby: Lobby, nome: string): string {
+  const mesa = [...lobby.players.values()].filter((p) => p.id !== lobby.hostId).map((p) => p.name);
+  const lider = lobby.players.get(lobby.lider() ?? "")?.name;
+  return `@${nome} entrou na sala. Na mesa: ${mesa.join(", ")}. Quando todos chegarem, @${lider} digita start.`;
+}
+
 export class Lobby {
   lobbyId: string;
   code: string;
@@ -93,6 +100,11 @@ export class Lobby {
     const count = this.recentFailures(clientId) + 1;
     this.failedAttempts.set(clientId, { count, last: this.now() });
     this.checkLockout(clientId);
+  }
+
+  // The first player to join (not the host slot): the only one who can start the game from a client
+  lider(): string | undefined {
+    return [...this.players.keys()].find((id) => id !== this.hostId);
   }
 
   addPlayer(id: string, name: string): boolean {

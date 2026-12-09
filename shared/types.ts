@@ -289,6 +289,11 @@ export interface PingMessage {
   t: "PING";
 }
 
+// The room leader starts the game from a client (online rooms have no one at the server console)
+export interface StartMessage {
+  t: "START";
+}
+
 export type ClientMessage =
   | JoinMessage
   | RejoinMessage
@@ -296,7 +301,8 @@ export type ClientMessage =
   | ChatMessage
   | WhisperMessage
   | ResyncMessage
-  | PingMessage;
+  | PingMessage
+  | StartMessage;
 
 export interface WelcomeMessage {
   t: "WELCOME";

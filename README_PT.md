@@ -26,6 +26,18 @@ npm run client
 
 ---
 
+## Jogar online pelo navegador
+
+Com `ttyd` e `cloudflared` instalados (`brew install ttyd cloudflared`), um comando liga tudo:
+
+```bash
+npm run online
+```
+
+Ele cria a sala, publica o jogo numa página e mostra o link e a senha da sala. Cada amigo abre o link em qualquer navegador e digita o nome e a senha. Quem entrar primeiro digita `start` (ou `iniciar`) quando todos chegarem. Ctrl-C encerra tudo; o link muda a cada vez.
+
+---
+
 ## O que é Terminal Dungeon?
 
 Um **jogo de cartas multiplayer** para 2-6 jogadores em rede local:

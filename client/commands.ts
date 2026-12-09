@@ -112,6 +112,18 @@ export function completar(linha: string): [string[], string] {
   return [achados.length ? achados : TODOS_OS_NOMES, linha];
 }
 
+// Set by npm run online for the clients it opens in the browser: connect by itself; the player types the room password
+export function conexaoDoAmbiente(env: Record<string, string | undefined>): { ip: string; porta: string } | undefined {
+  const [ip, porta] = env.TD_CONECTAR?.split(":") ?? [];
+  if (!ip || !porta) return undefined;
+  return { ip, porta };
+}
+
+// In the browser room there is no other room to look for: a wrong password just asks again
+export function pedirSenhaDeNovo(erro: string, salaDireta: boolean): boolean {
+  return salaDireta && erro.includes("Senha incorreta");
+}
+
 // Reply for a command typed before joining a room: game commands need a room first
 export function antesDeEntrar(command: string): string {
   if (ALL_COMMANDS.includes(canonico(command))) {
@@ -218,6 +230,9 @@ export class CommandHandler {
           break;
         case "quit":
           return false;
+        case "start":
+          this.client.send({ t: "START" });
+          break;
         case "feedback":
           console.log(
             colorize("Feedback enviado para os logs do anfitrião.", "green")
@@ -365,6 +380,7 @@ export class CommandHandler {
       const lista = (cmds: string[]) => cmds.map(comApelidos).join(", ");
       console.log("Os comandos valem em inglês ou em português.");
       console.log(`Gerais: ${lista(["help", "chat", "whisper", "rules", "status", "quit", "feedback"])}`);
+      console.log(`  ${comApelidos("start")}: começa a partida (só quem entrou primeiro na sala)`);
       console.log(`Turno: ${lista(["open", "provoke", "loot", "end"])}`);
       console.log(`Combate: ${lista(["fight", "flee", "accept", "decline", "mod", "passo"])}`);
       console.log(`  ${comApelidos("ajudar")} [oferta]: entra na luta de outro jogador para ajudar; a oferta é o que você pede em troca`);

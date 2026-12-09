@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { Lobby, PASSWORD_LOCKOUT_MS } from "./lobby.js";
+import { Lobby, PASSWORD_LOCKOUT_MS, avisoDeEntrada } from "./lobby.js";
 import { hashPassword } from "../shared/utils.js";
 import { joinProof } from "../shared/auth.js";
 
@@ -94,5 +94,24 @@ describe("Lobby decks padrao", () => {
     const l = new Lobby("L", "C", "p0", "Host", await hashPassword("x"), decks);
     expect(l.selectedDecks.doors).toEqual(["door_01", "door_03"]);
     expect(l.selectedDecks.treasures).toEqual(["treasure_01"]);
+  });
+});
+
+describe("lider da sala", () => {
+  it("is the first player to join, never the host slot p0", async () => {
+    const { lobby } = await setup();
+    expect(lobby.lider()).toBeUndefined();
+    lobby.addPlayer("p1", "Ana");
+    lobby.addPlayer("p2", "Bia");
+    expect(lobby.lider()).toBe("p1");
+  });
+
+  it("the join notice lists who is at the table and who starts", async () => {
+    const { lobby } = await setup();
+    lobby.addPlayer("p1", "Ana");
+    lobby.addPlayer("p2", "Bia");
+    expect(avisoDeEntrada(lobby, "Bia")).toBe(
+      "@Bia entrou na sala. Na mesa: Ana, Bia. Quando todos chegarem, @Ana digita start."
+    );
   });
 });

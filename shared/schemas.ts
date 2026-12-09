@@ -229,6 +229,7 @@ export const ClientMessageSchema = z.union([
   WhisperMessageSchema,
   ResyncMessageSchema,
   z.object({ t: z.literal("PING") }),
+  z.object({ t: z.literal("START") }),
 ]);
 
 /** Parses one line sent by a client; null if it is not JSON or not a valid ClientMessage. */

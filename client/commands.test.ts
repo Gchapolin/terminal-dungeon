@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { CommandHandler, antesDeEntrar, completar } from "./commands.js";
+import { CommandHandler, antesDeEntrar, completar, conexaoDoAmbiente, pedirSenhaDeNovo } from "./commands.js";
 import { Renderer } from "./render.js";
 import type { GameClient } from "./net.js";
 import type { Card, CurseCard, GamePhase, InstantCard, ItemCard, MonsterCard, StateMessage } from "../shared/types.js";
@@ -483,5 +483,27 @@ describe("unequip por nome", () => {
 
   it("sem argumento mostra o uso com o nome do item", () => {
     expect(run([manto], "unequip").out).toContain("Uso: unequip <nome do item>");
+  });
+});
+
+describe("sala online", () => {
+  it("start e iniciar pedem ao servidor para comecar a partida", () => {
+    for (const cmd of ["start", "iniciar"]) {
+      const { handler, send } = setup();
+      printed(() => handler.execute(cmd));
+      expect(send, cmd).toHaveBeenCalledWith({ t: "START" });
+    }
+  });
+
+  it("le do ambiente onde conectar sozinho; a senha da sala fica com quem joga", () => {
+    expect(conexaoDoAmbiente({ TD_CONECTAR: "127.0.0.1:4002" })).toEqual({ ip: "127.0.0.1", porta: "4002" });
+    expect(conexaoDoAmbiente({})).toBeUndefined();
+    expect(conexaoDoAmbiente({ TD_CONECTAR: "127.0.0.1" })).toBeUndefined();
+  });
+
+  it("na sala do navegador, senha errada pede de novo em vez de largar o jogador", () => {
+    expect(pedirSenhaDeNovo("Senha incorreta", true)).toBe(true);
+    expect(pedirSenhaDeNovo("Senha incorreta", false)).toBe(false);
+    expect(pedirSenhaDeNovo("A sala está cheia", true)).toBe(false);
   });
 });

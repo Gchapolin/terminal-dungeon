@@ -4,7 +4,7 @@
 
 import * as readline from "readline";
 import * as net from "net";
-import { Lobby, lobbyIdAccepted } from "./lobby.js";
+import { Lobby, avisoDeEntrada, lobbyIdAccepted } from "./lobby.js";
 import { Game } from "./game.js";
 import { GameServer, playerView } from "./net.js";
 import { mensagensDoResultado } from "./entrega.js";
@@ -48,6 +48,14 @@ class ServerHost {
     this.loadDecks();
     this.setupCommands();
     this.setupSignalHandlers();
+
+    // npm run online starts the server with the room already made
+    const { TD_SALA, TD_SENHA } = process.env;
+    if (TD_SALA && TD_SENHA) {
+      this.cmdCreate(TD_SALA, TD_SENHA).catch((err) =>
+        console.log(colorize(`Erro: ${(err as Error).message}`, "red"))
+      );
+    }
   }
 
   private setupSignalHandlers(): void {
@@ -140,9 +148,11 @@ class ServerHost {
         case "clear-decks":
           this.cmdClearDecks(parts[1]);
           break;
-        case "start":
-          await this.cmdStart();
+        case "start": {
+          const erro = this.cmdStart();
+          if (erro) console.log(colorize(erro, "yellow"));
           break;
+        }
         case "status":
           this.cmdStatus();
           break;
@@ -158,7 +168,7 @@ class ServerHost {
     }
   }
 
-  private async cmdCreate(name: string): Promise<void> {
+  private async cmdCreate(name: string, senha?: string): Promise<void> {
     if (this.lobby) {
       console.log(colorize("A sala já existe.", "yellow"));
       return;
@@ -170,7 +180,7 @@ class ServerHost {
     }
 
     // Prompt for password
-    const password = await this.prompt("Defina a senha da sala: ");
+    const password = senha ?? (await this.prompt("Defina a senha da sala: "));
     const passwordHash = await hashPassword(password);
 
     const lobbyId = generateLobbyId();
@@ -270,43 +280,30 @@ class ServerHost {
     console.log();
   }
 
-  private async cmdStart(): Promise<void> {
-    if (!this.lobby) {
-      console.log(colorize("Nenhuma sala criada.", "yellow"));
-      return;
-    }
+  // Returns why the game could not start, or nothing when it started
+  private cmdStart(): string | undefined {
+    if (!this.lobby) return "Nenhuma sala criada.";
+    if (this.game) return "O jogo já começou.";
 
     // Count real players (excluding p0 host)
     const realPlayerCount = this.lobby.players.size - 1; // -1 for p0
 
     if (realPlayerCount < 1 || realPlayerCount > 6) {
-      console.log(
-        colorize(
-          `Não é possível iniciar. São necessários de 1 a 6 jogadores. Agora: ${realPlayerCount} (sem contar o anfitrião)`,
-          "yellow"
-        )
-      );
-      return;
+      return `Não é possível iniciar. São necessários de 1 a 6 jogadores. Agora: ${realPlayerCount} (sem contar o anfitrião)`;
     }
 
     // Load and merge selected decks
     const selectedDoorDecks: LoadedDeck[] = [];
     for (const deckId of this.lobby.selectedDecks.doors) {
       const deck = this.doorDecks.get(deckId);
-      if (!deck) {
-        console.log(colorize(`Baralho de Porta '${deckId}' não encontrado.`, "red"));
-        return;
-      }
+      if (!deck) return `Baralho de Porta '${deckId}' não encontrado.`;
       selectedDoorDecks.push(deck);
     }
 
     const selectedTreasureDecks: LoadedDeck[] = [];
     for (const deckId of this.lobby.selectedDecks.treasures) {
       const deck = this.treasureDecks.get(deckId);
-      if (!deck) {
-        console.log(colorize(`Baralho de Tesouro '${deckId}' não encontrado.`, "red"));
-        return;
-      }
+      if (!deck) return `Baralho de Tesouro '${deckId}' não encontrado.`;
       selectedTreasureDecks.push(deck);
     }
 
@@ -640,6 +637,11 @@ class ServerHost {
         },
         manifest: this.lobby.manifest,
       } as WelcomeMessage) + "\n");
+
+      // Who is at the table and who starts; the newcomer is not registered yet, so it gets its copy directly
+      const aviso = { t: "EVENT" as const, msg: avisoDeEntrada(this.lobby, name) };
+      this.server?.broadcast(aviso);
+      socket.write(JSON.stringify(aviso) + "\n");
     }
 
     return { success: true, playerId, sessionToken };
@@ -753,6 +755,13 @@ class ServerHost {
       }
     } else if (msg.t === "ACTION") {
       this.handleAction(playerId, msg);
+    } else if (msg.t === "START") {
+      const lider = this.lobby?.lider();
+      const erro =
+        playerId !== lider
+          ? `Só @${this.lobby?.players.get(lider ?? "")?.name}, que entrou primeiro, pode iniciar a partida.`
+          : this.cmdStart();
+      if (erro) this.server?.send(playerId, { t: "ERROR", msg: erro });
     }
   }
 
