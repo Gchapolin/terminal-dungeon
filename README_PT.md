@@ -1,10 +1,32 @@
 # Terminal Dungeon (Português)
 
-> Um jogo de cartas multiplayer inspirado em Munchkin que roda inteiramente no terminal
+> Um jogo de cartas multiplayer inspirado em Munchkin: quem hospeda abre a sala no terminal, e os outros jogam pelo navegador
 
 [![Licença: MIT](https://img.shields.io/badge/Licença-MIT-yellow.svg)](./LICENSE)
 [![Node](https://img.shields.io/badge/node-%3E%3D18.0.0-brightgreen)](https://nodejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.3-blue)](https://www.typescriptlang.org/)
+
+## Sobre esta versão
+
+Esta é uma versão modificada do [Terminal Dungeon](https://github.com/hitoshyamamoto/terminal-dungeon), criado por [hitoshyamamoto](https://github.com/hitoshyamamoto). A base vem do projeto original: a rede local, as salas com senha, a busca de salas e a reconexão. Em cima dela, esta versão mudou as regras, as cartas e o jeito de jogar:
+
+- **Classes:** 10 classes em cartas de Porta (Guerreiro, Cavaleiro, Ladrão, Bardo, Patrulheiro, Caçador, Mago, Bruxo, Clérigo e Xamã), cada uma com uma habilidade própria (comando `hab`).
+- **Ficha de equipamento:** 7 espaços (cabeça, corpo, pés, duas mãos e dois acessórios). Armas de duas mãos ocupam as duas, e item compatível com a classe dá +1.
+- **Combate com risco:** quando o monstro aparece, os outros jogadores podem atrapalhar, ajudar ou passar. Empate e fuga se decidem no d20 contra o d20 do monstro, e perder custa níveis ou até a vida.
+- **Cartas ilustradas:** 100 ilustrações em pixel art, com a carta grande na Porta, cartas menores na mão e no combate, e o d20 desenhado na tela.
+- **O Mestre:** um narrador que conta o que acontece na mesa.
+- **Português e inglês:** o jogo foi traduzido para o português, e os comandos funcionam nas duas línguas, com autocompletar no Tab.
+- **Jogo online:** `npm run online` publica a partida num link, e cada amigo joga pelo navegador, inclusive no celular.
+
+<p align="center">
+  <img src="docs/img/carta-grande.png" alt="Carta grande do Dragão Ancião, como aparece ao abrir a Porta" width="360">
+</p>
+
+<p align="center">
+  <img src="docs/img/mao.png" alt="Cartas na mão: Vampiro, Espada Longa +7, Mago e Maldição da Fraqueza" width="720">
+</p>
+
+---
 
 ## Início Rápido
 
@@ -22,7 +44,7 @@ npm run server
 npm run client
 ```
 
-**[📖 Guia de Instalação](docs/INSTALL.md)** | **[🚀 Início Rápido (5min)](docs/QUICKSTART.md)** | **[🇺🇸 English](README.md)**
+**[Guia de Instalação](docs/INSTALL.md)** | **[Início Rápido (5min)](docs/QUICKSTART.md)** | **[English](README.md)**
 
 ---
 
@@ -40,12 +62,12 @@ Ele cria a sala, publica o jogo numa página e mostra o link e a senha da sala. 
 
 ## O que é Terminal Dungeon?
 
-Um **jogo de cartas multiplayer** para 2-6 jogadores em rede local:
-- 🎮 **38 comandos CLI** - Sem interface gráfica, apenas terminal
-- 🌐 **Auto-descoberta** - Encontra jogos na rede automaticamente
-- 🃏 **99 cartas** - Sistema completo com 3 níveis de progressão
-- 🔒 **Lobbies protegidos por senha** - Jogos privados
-- 🎲 **Gameplay estilo Munchkin** - Lute contra monstros, colete tesouros, chegue ao Nível 15
+Um **jogo de cartas multiplayer** para 2-6 jogadores, em rede local ou online pelo navegador:
+- **38 comandos CLI** - Sem interface gráfica, apenas terminal
+- **Auto-descoberta** - Encontra jogos na rede automaticamente
+- **124 cartas** (100 diferentes) - Sistema completo com 3 níveis de progressão
+- **Lobbies protegidos por senha** - Jogos privados
+- **Gameplay estilo Munchkin** - Lute contra monstros, colete tesouros, chegue ao Nível 15
 
 ---
 
@@ -75,7 +97,7 @@ Um **jogo de cartas multiplayer** para 2-6 jogadores em rede local:
 
 **Poder = Seu Nível + Bônus dos Itens**
 
-[📚 Regras Completas](docs/ABOUT_GAME/rules.md) | [💬 Todos os Comandos](docs/ABOUT_GAME/commands.md)
+[Regras Completas](docs/ABOUT_GAME/rules.md) | [Todos os Comandos](docs/ABOUT_GAME/commands.md)
 
 ---
 
@@ -113,7 +135,7 @@ start                 # Iniciar jogo (host, 2-6 jogadores)
 # Gameplay
 open                  # Abrir uma porta
 fight                 # Lutar contra monstro
-flee                  # Tentar fugir (d6: 5-6 sucesso)
+flee                  # Tentar fugir (d20 contra o d20 do monstro)
 loot                  # Pegar tesouro
 end                   # Terminar seu turno
 
@@ -182,15 +204,18 @@ terminal-dungeon/
 
 ---
 
-## Licença
+## Créditos e licença
 
-[MIT](LICENSE) - Veja o arquivo LICENSE para detalhes
+- **Jogo original:** [Terminal Dungeon](https://github.com/hitoshyamamoto/terminal-dungeon), de [hitoshyamamoto](https://github.com/hitoshyamamoto).
+- **Esta versão:** classes, ficha de equipamento, combate novo, cartas ilustradas, o Mestre, tradução para o português e jogo online, de [Gchapolin](https://github.com/Gchapolin).
+
+Esta versão segue a [licença MIT](LICENSE) do original, e o aviso de copyright do projeto original continua no arquivo LICENSE.
 
 ---
 
 ## Status
 
-✅ **100% Completo** - Todos os requisitos implementados e testados!
+**100% Completo** - Todos os requisitos implementados e testados!
 
 ---
 
