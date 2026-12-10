@@ -346,6 +346,20 @@ describe("quem ajuda corre o mesmo risco", () => {
     return act(g, "p1", "ACCEPT");
   };
 
+  it("a janela espera quem so ofereceu ajuda, mas nao o ajudante aceito", () => {
+    const g = setup(["p1", "p2", "p3"]);
+    g.state.players.p2.level = 5;
+    open(g, monster(3));
+    act(g, "p2", "HELP", { offer: "ajuda" });
+    act(g, "p3", "PASSO");
+    expect(act(g, "p1", "FIGHT").error).toMatch(/Aguarde/); // p2 ainda pode desistir e atrapalhar
+    act(g, "p1", "ACCEPT");
+    act(g, "p3", "PASSO");
+    const r = act(g, "p1", "FIGHT");
+    expect(r.success).toBe(true);
+    expect(g.state.players.p1.level).toBe(2);
+  });
+
   it("ajuda aceita narra, reinicia a janela e mostra o placar", () => {
     const g = setup();
     g.state.players.p2.level = 3;
@@ -442,6 +456,20 @@ describe("monstro extra na luta de outro", () => {
     expect(f.monstroExtra?.id).toBe(extra.id);
     expect(f.passaram).toEqual([]);
     expect(g.state.players.p2.hand).toHaveLength(0);
+  });
+
+  it("derrota e fuga nomeiam os dois monstros, no evento e no Mestre", () => {
+    const g = setup();
+    g.state.players.p1.level = 2;
+    open(g, nomeado(1, "Rato"));
+    act(g, "p2", "ATRAPALHAR", { cardId: give(g, "p2", nomeado(3, "Esqueleto")) });
+    act(g, "p2", "PASSO");
+    const luta = act(g, "p1", "FIGHT");
+    expect(luta.events).toContain("@p1 perdeu o combate contra Rato e Esqueleto!");
+    expect(luta.events.find((e) => e.startsWith("Mestre: "))).toContain("Rato e Esqueleto");
+    monstroVenceOsDados();
+    const fuga = act(g, "p1", "FLEE");
+    expect(fuga.events.filter((e) => e.startsWith("Mestre: ")).join(" ")).toContain("Rato e Esqueleto");
   });
 
   it("aceita no maximo 1 monstro extra por luta; o segundo fica na mao", () => {

@@ -371,7 +371,7 @@ export class Game {
     let vence = jogador > monstro;
     if (jogador === monstro) {
       const { dado, dadoMonstro } = this.disputaD20("Empate", fight, player, events);
-      events.push(narrar("empate_d20", { jogador: player.name, carta: fight.monster, dado, dadoMonstro }));
+      events.push(narrar("empate_d20", { jogador: player.name, carta: this.ladoDoMonstro(fight), dado, dadoMonstro }));
       vence = dado > dadoMonstro;
     }
 
@@ -381,8 +381,8 @@ export class Game {
       return { success: true, events, stateChanged: true };
     }
     fight.perdeu = true;
-    events.push(`@${player.name} perdeu o combate contra ${fight.monster.name}!`);
-    events.push(narrar("derrota", { jogador: player.name, carta: fight.monster }));
+    events.push(`@${player.name} perdeu o combate contra ${this.ladoDoMonstro(fight).name}!`);
+    events.push(narrar("derrota", { jogador: player.name, carta: this.ladoDoMonstro(fight) }));
     return { success: false, error: perdido, events, stateChanged: true };
   }
 
@@ -432,7 +432,9 @@ export class Game {
         } else {
           const antes = p.level;
           this.changeLevel(p, -diferenca, events);
-          events.push(narrar("derrota_niveis", { jogador: p.name, carta: fight.monster, niveis: antes - p.level }));
+          events.push(
+            narrar("derrota_niveis", { jogador: p.name, carta: this.ladoDoMonstro(fight), niveis: antes - p.level })
+          );
         }
       }
     }
@@ -740,7 +742,7 @@ export class Game {
     player.classe = undefined;
     this.state.doorsDiscard.push(antiga);
     events.push(`@${player.name} perdeu a classe ${antiga.name}.`);
-    events.push(narrar("classe_perdida", { jogador: player.name, carta: antiga }));
+    events.push(narrar("classe_perdida", { jogador: player.name, classe: antiga.name }));
   }
 
   // Any player may curse anyone (themselves included) at any time.
@@ -1101,6 +1103,11 @@ export class Game {
     return f.monstroExtra ? [f.monster, f.monstroExtra] : [f.monster];
   }
 
+  // The monster side as messages name it: "Rato Gigante e Esqueleto Guerreiro" once a second monster joins
+  private ladoDoMonstro(f: FightState): { id: string; name: string } {
+    return { id: f.monster.id, name: this.monstrosDaLuta(f).map((m) => m.name).join(" e ") };
+  }
+
   private leaveFight(): void {
     this.state.doorsDiscard.push(...this.monstrosDaLuta(this.state.fight!));
     this.state.fight = undefined;
@@ -1111,8 +1118,8 @@ export class Game {
     const fight = this.state.fight!;
     const player = this.state.players[fight.attacker];
     const monstros = this.monstrosDaLuta(fight);
-    const nomes = monstros.map((m) => m.name).join(" e ");
-    events.push(`Vitória! @${player.name} derrotou ${nomes}. ${monstros.map((m) => m.reward).join(" e ")}`);
+    const lado = this.ladoDoMonstro(fight);
+    events.push(`Vitória! @${player.name} derrotou ${lado.name}. ${monstros.map((m) => m.reward).join(" e ")}`);
 
     if (fight.helper && fight.helperPower !== undefined) {
       events.push(`@${this.state.players[fight.helper].name} recebe a recompensa combinada: ${fight.helperOffer}`);
@@ -1126,7 +1133,7 @@ export class Game {
     const levels = monstros.reduce((s, m) => s + Number(/\d+/.exec(m.reward)?.[0] ?? 1), 0);
     this.changeLevel(player, levels, events);
     if (this.state.phase !== "LOBBY") {
-      events.push(narrar("vitoria", { jogador: player.name, carta: fight.monster, niveis: levels }));
+      events.push(narrar("vitoria", { jogador: player.name, carta: lado, niveis: levels }));
     }
   }
 
@@ -1139,11 +1146,13 @@ export class Game {
   }
 
   // Open while some other living player has not passed since the last change and the deadline has not run out.
+  // The accepted helper fights on the attacker's side, so the window does not wait for them either.
   // No timer: the deadline is checked whenever someone acts.
   private janela(f: FightState): { aberta: boolean; restanteMs: number } {
     const restanteMs = Math.max(0, f.ultimaMudanca + this.janelaMs - this.now());
+    const ajudante = f.helperPower !== undefined ? f.helper : undefined;
     const esperando = this.state.turnOrder.some(
-      (id) => id !== f.attacker && !this.state.players[id].isDead && !f.passaram.includes(id)
+      (id) => id !== f.attacker && id !== ajudante && !this.state.players[id].isDead && !f.passaram.includes(id)
     );
     return { aberta: esperando && restanteMs > 0, restanteMs };
   }
@@ -1154,7 +1163,7 @@ export class Game {
     const lado = [f.attacker, ...(f.helper && f.helperPower !== undefined ? [f.helper] : [])]
       .map((id) => this.state.players[id].name)
       .join(" e ");
-    const monstros = this.monstrosDaLuta(f).map((m) => m.name).join(" e ");
+    const monstros = this.ladoDoMonstro(f).name;
     const empate = jogador === monstro ? " Empate: se ficar assim, vai para o d20." : "";
     events.push(`${lado} ${jogador} contra ${monstros} ${monstro}.${empate}`);
   }

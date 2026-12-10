@@ -419,17 +419,28 @@ export function acoes(t: Table): Acao[] {
   } else if (phase === "FIGHT" && f) {
     lista.push(...atrapalhar(t, f), ...instantes(t));
     if (!f.helper) lista.push(AJUDAR);
-    if (!f.passaram.includes(t.myId)) lista.push(PASSO);
+    if (!f.passaram.includes(t.myId) && ajudanteAceito(f) !== t.myId) lista.push(PASSO);
   }
   lista.push(...doMeuTurno(t), ...habilidade(t), ...equipaveis(t), ...subirDeNivel(t), ...maldicoes(t), ...sempre(t));
   return lista;
 }
+
+// helperPower is only set once the attacker accepts: from then on the helper is on the fighter's side
+// and the window no longer waits for them (as the server's janela)
+const ajudanteAceito = (f: FightState) => (f.helperPower !== undefined ? f.helper : undefined);
 
 // Someone else is fighting: I can hinder with a bonus card or a monster, help, use an ability, or pass
 function bystanderHint(t: Table, f: FightState): string | undefined {
   if (me(t)?.isDead) return undefined;
   const { mine, monster } = fightPowers(f);
   const who = t.state.players.find((p) => p.id === f.attacker)?.name ?? "outro jogador";
+  if (ajudanteAceito(f) === t.myId) {
+    const bonus = instantes(t).map(textoDaAcao);
+    return (
+      `Você ajuda ${who}: Poder ${mine} contra o Monstro ${monster}.` +
+      `${bonus.length ? ` Ainda pode ${orList(bonus)}.` : ""} ${who} luta quando a janela fechar.`
+    );
+  }
   const options = [...atrapalhar(t, f), ...instantes(t), AJUDAR, ...habilidade(t), PASSO].map(textoDaAcao);
   return (
     `Combate de ${who}: Poder ${mine} contra o Monstro ${monster}. ` +
@@ -452,7 +463,9 @@ export function nextStepHint(t: Table): string | undefined {
       const f = t.state.fight;
       if (!f) return `Combate: fight ou ${textoDaAcao(FLEE)}.`;
       const { mine, monster } = fightPowers(f);
-      const waiting = t.state.players.some((p) => p.id !== t.myId && !p.isDead && !f.passaram.includes(p.id));
+      const waiting = t.state.players.some(
+        (p) => p.id !== t.myId && p.id !== ajudanteAceito(f) && !p.isDead && !f.passaram.includes(p.id)
+      );
       const wait = waiting
         ? ` Aguarde os outros jogadores passarem (a janela fecha em até ${JANELA_MS / 1000} s sem mudança).`
         : "";

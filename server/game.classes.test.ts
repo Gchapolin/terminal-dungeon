@@ -170,6 +170,10 @@ describe("Perdeu a Classe", () => {
     expect(r.success).toBe(true);
     expect(p2.classe).toBeUndefined();
     expect(g.state.doorsDiscard.map((c) => c.id)).toContain(k.id);
+    // The Mestre names the class lost (it said "Adeus, ?" before)
+    const mestre = r.events.filter((e) => e.startsWith("Mestre: ")).join(" ");
+    expect(mestre).toContain("Bardo");
+    expect(mestre).not.toContain("?");
   });
 
   it("sem classe nada acontece", () => {

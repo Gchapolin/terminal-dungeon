@@ -445,6 +445,14 @@ describe("acoes: the action menu's list", () => {
     expect(depois).not.toContain("ajudar [oferta]");
   });
 
+  it("the accepted helper has no passo, and the fighter does not wait for them", () => {
+    const ajudo = table([], { phase: "FIGHT", active: "p2", fight: fight({ helper: "p1", helperPower: 3 }) });
+    expect(cmds(ajudo)).not.toContain("passo");
+    expect(nextStepHint(ajudo)).toContain("Você ajuda Bia");
+    const meu = fight({ attacker: "p1", helper: "p2", helperPower: 2, passaram: ["p3"] });
+    expect(nextStepHint(table([], { phase: "FIGHT", fight: meu }))).not.toContain("Aguarde");
+  });
+
   it("in my fight: answer a help offer first, then fight, instants and flee", () => {
     const meu = { attacker: "p1", helper: "p3", helperOffer: "o tesouro" };
     const all = acoes(table([[2, inst("x", { bonus: 3 })]], { phase: "FIGHT", fight: fight(meu) }));

@@ -92,13 +92,13 @@ const MODELOS: Record<Momento, string[]> = {
   ],
   // carta, niveis
   vitoria: [
-    "{carta} cai e {jogador} ganha {niveis}. Agora é digitar end; o que passar de 5 cartas vai para o jogador de menor nível.",
+    "{jogador} derruba {carta} e ganha {niveis}. Agora é digitar end; o que passar de 5 cartas vai para o jogador de menor nível.",
     "Vitória! {jogador} despacha {carta} e sobe {niveis}. Falta o end (passou de 5 cartas? o excesso vai para o de menor nível).",
     "{jogador} vence {carta} e leva {niveis}. Para fechar, end; acima de 5 cartas, o excesso vai para o jogador de menor nível.",
   ],
   // carta
   derrota: [
-    "{carta} leva a melhor sobre {jogador}. Resta fugir com flee (d20 contra o d20 do Monstro; perder custa Níveis pela diferença) ou jogar play <n>.",
+    "{jogador} perde para {carta}. Resta fugir com flee (d20 contra o d20 do Monstro; perder custa Níveis pela diferença) ou jogar play <n>.",
     "{jogador} apanha de {carta}. Saídas: flee (d20 contra o d20 do Monstro; se perder, perde Níveis pela diferença e morre se ela passar do Nível) ou play <n>.",
   ],
   fuga_ok: [
@@ -190,12 +190,12 @@ const MODELOS: Record<Momento, string[]> = {
   ],
   // carta, dado, dadoMonstro
   empate_d20: [
-    "Empate de poder! Para desempatar, rola o d20: {jogador} tira {dado} e {carta} tira {dadoMonstro}.",
-    "Nem um nem outro cede: no d20, {jogador} faz {dado} e {carta} responde com {dadoMonstro}.",
+    "Empate de poder! Para desempatar, rola o d20: {jogador} tira {dado} contra {dadoMonstro} de {carta}.",
+    "Nem um nem outro cede: no d20, {jogador} faz {dado} e o lado de {carta} responde com {dadoMonstro}.",
   ],
   // carta, niveis
   derrota_niveis: [
-    "{carta} leva a melhor e {jogador} perde {niveis}. Dói no orgulho e no placar.",
+    "Derrota para {carta}: {jogador} perde {niveis}. Dói no orgulho e no placar.",
     "{jogador} apanha de {carta} e desce {niveis}. A escada da glória tem mão dupla.",
   ],
   // carta
