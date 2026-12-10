@@ -16,6 +16,7 @@ Esta é uma versão modificada do [Terminal Dungeon](https://github.com/hitoshya
 - **Cartas ilustradas:** 100 ilustrações em pixel art, com a carta grande na Porta, cartas menores na mão e no combate, e o d20 desenhado na tela.
 - **O Mestre:** um narrador que conta o que acontece na mesa.
 - **Português e inglês:** o jogo foi traduzido para o português, e os comandos funcionam nas duas línguas, com autocompletar no Tab.
+- **Menu de ações:** Enter numa linha vazia mostra o que dá para fazer agora, na sua vez ou enquanto espera, e você escolhe pelo número ou pelas setas.
 - **Jogo online:** `npm run online` publica a partida num link, e cada amigo joga pelo navegador, inclusive no celular.
 
 <p align="center">

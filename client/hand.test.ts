@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { NumberedHand, describeCard, nextStepHint, excessReceiver, type HandEntry, type Table } from "./hand.js";
-import type { Card, ClassCard, CurseCard, EventCard, InstantCard, ItemCard, LevelUpCard, MonsterCard, StateMessage } from "../shared/types.js";
+import { NumberedHand, acoes, describeCard, nextStepHint, excessReceiver, type HandEntry, type Table } from "./hand.js";
+import type { Card, ClassCard, ClassName, CurseCard, EventCard, FightState, InstantCard, ItemCard, LevelUpCard, MonsterCard, StateMessage } from "../shared/types.js";
 
 const item = (id: string, bonus = 2): ItemCard => ({ id, tier: 1, type: "item", name: `Adaga ${id}`, bonus, text: "Afiada.", slot: "mao" });
 const monster = (id: string, level: number): MonsterCard => ({
@@ -356,5 +356,134 @@ describe("nextStepHint in someone else's fight", () => {
     expect(waiting).toContain("20 s");
     const done = nextStepHint(table([], { phase: "FIGHT", fight: { ...fight(["p2", "p3"]), attacker: "p1" } }))!;
     expect(done).not.toContain("Aguarde");
+  });
+});
+
+describe("acoes: the action menu's list", () => {
+  const cmds = (t: Table) => acoes(t).map((a) => a.comando);
+  const fight = (fields: Partial<FightState> = {}): FightState => ({
+    monster: monster("m", 7),
+    attacker: "p2",
+    modifiers: 0,
+    modifierCount: 0,
+    playerPower: 5,
+    monsterPower: 7,
+    monsterBonus: 0,
+    ultimaMudanca: 0,
+    passaram: [],
+    provocado: false,
+    ...fields,
+  });
+  const comClasse = (t: Table, classe: ClassName, level = 3): Table => {
+    t.state.players[0] = { ...t.state.players[0], classe, level };
+    return t;
+  };
+  const hand: HandEntry[] = [[1, item("i")], [3, levelup], [4, event], [6, curse]];
+
+  it("puts open first on my turn, then my cards, then looking and talking", () => {
+    const list = cmds(table(hand));
+    expect(list[0]).toBe("open");
+    expect(list).toEqual(expect.arrayContaining(["equip 1", "levelup", "play 4", "play 6 @jogador"]));
+    const equip = (t: Table) => acoes(t).find((a) => a.comando === "equip 1")?.detalhe;
+    expect(equip(table(hand))).toBe("Adaga i, +2");
+    expect(equip(table([[1, { ...item("i", 1), name: "Elmo +1" }]]))).toBe("Elmo +1");
+    expect(list.slice(-4)).toEqual(["hand", "descricao <n>", "status", "chat <mensagem>"]);
+    expect(list).not.toContain("passo");
+  });
+
+  it("asks who to curse, and leaves chat on the prompt to finish", () => {
+    const all = acoes(table(hand));
+    const maldicao = all.find((a) => a.comando === "play 6 @jogador")!;
+    expect(maldicao.escolhas?.map((a) => a.comando)).toEqual(["play 6 @Bia", "play 6 @Caio"]);
+    expect(all.find((a) => a.comando === "descricao <n>")?.escolhas?.map((a) => a.comando)).toEqual([
+      "descricao 1",
+      "descricao 3",
+      "descricao 4",
+      "descricao 6",
+    ]);
+    expect(all.find((a) => a.comando === "chat <mensagem>")?.digitar).toBe("chat ");
+  });
+
+  it("gives a player waiting outside a fight what works any time, and none of the turn's moves", () => {
+    const list = cmds(table(hand, { active: "p2" }));
+    expect(list).toEqual(expect.arrayContaining(["equip 1", "levelup", "play 6 @jogador", "hand", "status"]));
+    for (const c of ["open", "play 4", "loot", "end", "passo"]) expect(list).not.toContain(c);
+  });
+
+  it("lists the turn's moves in each phase", () => {
+    const monstros: HandEntry[] = [[4, monster("a", 5)], [7, monster("b", 6)]];
+    expect(cmds(table(monstros, { phase: "OPTIONAL_TROUBLE" })).slice(0, 3)).toEqual(["provoke 4", "loot", "end"]);
+    expect(cmds(table([], { phase: "LOOT" })).slice(0, 2)).toEqual(["loot", "end"]);
+    expect(cmds(table([], { phase: "END_TURN" }))[0]).toBe("end");
+    expect(cmds(table([], { phase: "LOBBY" }))).toEqual(["hand", "status", "chat <mensagem>"]);
+  });
+
+  it("offers discard, card by card, when my hand is over the limit", () => {
+    const seven: HandEntry[] = Array.from({ length: 7 }, (_, n) => [n, item(`x${n}`)]);
+    const discard = acoes(table(seven, { phase: "END_TURN" })).find((a) => a.comando === "discard <n>")!;
+    expect(discard.escolhas).toHaveLength(7);
+    expect(cmds(table(seven.slice(0, 5), { phase: "END_TURN" }))).not.toContain("discard <n>");
+    expect(cmds(table(seven))).not.toContain("discard <n>");
+  });
+
+  it("leaves out items my class cannot equip", () => {
+    const espada: ItemCard = { ...item("e", 3), name: "Espada Curta +3" };
+    expect(cmds(comClasse(table([[2, espada]]), "Mago"))).not.toContain("equip 2");
+    expect(cmds(table([[2, espada]]))).toContain("equip 2");
+  });
+
+  it("in someone else's fight: atrapalhar, a bonus for the fighter, ajudar and passo", () => {
+    const cards: HandEntry[] = [[2, inst("x", { bonus: 3 })], [5, monster("o", 2)]];
+    const all = acoes(table(cards, { phase: "FIGHT", active: "p2", fight: fight() }));
+    const list = all.map((a) => a.comando);
+    expect(list).toEqual(expect.arrayContaining(["atrapalhar 2", "atrapalhar 5", "play 2", "ajudar [oferta]", "passo"]));
+    expect(all.find((a) => a.comando === "ajudar [oferta]")?.digitar).toBe("ajudar ");
+    expect(list).not.toContain("fight");
+
+    const depois = cmds(table(cards, { phase: "FIGHT", active: "p2", fight: fight({ passaram: ["p1"], helper: "p3" }) }));
+    expect(depois).not.toContain("passo");
+    expect(depois).not.toContain("ajudar [oferta]");
+  });
+
+  it("in my fight: answer a help offer first, then fight, instants and flee", () => {
+    const meu = { attacker: "p1", helper: "p3", helperOffer: "o tesouro" };
+    const all = acoes(table([[2, inst("x", { bonus: 3 })]], { phase: "FIGHT", fight: fight(meu) }));
+    expect(all.slice(0, 5).map((a) => a.comando)).toEqual(["accept", "decline", "fight", "play 2", "flee"]);
+    expect(all[0].detalhe).toBe("Caio entra na luta, pede: o tesouro");
+    expect(all[2].detalhe).toBe("Poder 5 contra o Monstro 7");
+    const aceito = cmds(table([], { phase: "FIGHT", fight: fight({ ...meu, helperPower: 2 }) }));
+    expect(aceito[0]).toBe("fight");
+  });
+
+  it("offers the class ability only where the server takes it", () => {
+    const cards: HandEntry[] = [[1, item("i")], [2, item("j")]];
+    const deOutro = { phase: "FIGHT" as const, active: "p2", fight: fight() };
+    const meu = { phase: "FIGHT" as const, fight: fight({ attacker: "p1" }) };
+
+    const golpe = acoes(comClasse(table(cards, deOutro), "Ladrão")).find((a) => a.comando === "hab <n>")!;
+    expect(golpe.detalhe).toContain("Golpe pelas costas");
+    expect(golpe.escolhas?.map((a) => a.comando)).toEqual(["hab 1", "hab 2"]);
+    expect(cmds(comClasse(table(cards, meu), "Ladrão"))).not.toContain("hab <n>");
+
+    const furia = acoes(comClasse(table(cards, meu), "Guerreiro")).find((a) => a.digitar === "hab ");
+    expect(furia?.comando).toBe("hab <n...>");
+    expect(cmds(comClasse(table(cards, deOutro), "Guerreiro")).some((c) => c.startsWith("hab"))).toBe(false);
+
+    expect(cmds(comClasse(table(cards, deOutro), "Bardo"))).toContain("hab <n>");
+    expect(cmds(comClasse(table(cards, meu), "Bruxo", 2))).toContain("hab");
+    expect(cmds(comClasse(table(cards, meu), "Bruxo", 1))).not.toContain("hab");
+    expect(cmds(comClasse(table(cards), "Patrulheiro"))).toEqual(expect.arrayContaining(["hab", "hab fundo"]));
+  });
+
+  it("names the ability in a bystander's hint only when the class has one there", () => {
+    const deOutro = { phase: "FIGHT" as const, active: "p2", fight: fight() };
+    expect(nextStepHint(table([[1, item("i")]], deOutro))).not.toContain("hab");
+    expect(nextStepHint(comClasse(table([[1, item("i")]], deOutro), "Ladrão"))).toContain("Golpe pelas costas");
+  });
+
+  it("leaves a dead player only looking and talking", () => {
+    const t = table(hand);
+    t.state.players[0] = { ...t.state.players[0], isDead: true };
+    expect(cmds(t)).toEqual(["hand", "descricao <n>", "status", "chat <mensagem>"]);
   });
 });

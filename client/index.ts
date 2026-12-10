@@ -7,6 +7,8 @@ import { GameClient } from "./net.js";
 import { Renderer, eventLine, printAbovePrompt, welcomeHint } from "./render.js";
 import { CommandHandler, antesDeEntrar, canonico, completar, conexaoDoAmbiente, pedirSenhaDeNovo } from "./commands.js";
 import { ClientDiscovery } from "./discovery.js";
+import { MenuDeAcoes } from "./menu.js";
+import type { Acao } from "./hand.js";
 import type {
   WelcomeMessage,
   StateMessage,
@@ -19,6 +21,7 @@ import { GAME_VERSION } from "../shared/types.js";
 
 class TerminalDungeonClient {
   private rl: readline.Interface;
+  private menu: MenuDeAcoes;
   private client?: GameClient;
   private renderer: Renderer;
   private commandHandler?: CommandHandler;
@@ -35,6 +38,7 @@ class TerminalDungeonClient {
       prompt: "> ",
       completer: completar,
     });
+    this.menu = new MenuDeAcoes(process.stdin, process.stdout, (acao) => this.depoisDoMenu(acao));
 
     this.renderer = new Renderer();
     this.discovery = new ClientDiscovery();
@@ -84,24 +88,43 @@ class TerminalDungeonClient {
 
     this.rl.on("line", async (line) => {
       const trimmed = line.trim();
-      if (!trimmed) {
-        this.rl.prompt();
-        return;
-      }
-
-      const shouldContinue = await this.handleCommand(trimmed);
-      if (!shouldContinue) {
-        this.shutdown();
-        process.exit(0);
-      }
-
-      this.rl.prompt();
+      if (trimmed) return this.rodar(trimmed);
+      // Enter on an empty line, once in a room, opens the action menu where that prompt was
+      const opcoes = this.rl.terminal ? this.acoes() : [];
+      if (!opcoes.length) return this.rl.prompt();
+      readline.moveCursor(process.stdout, 0, -1);
+      readline.clearScreenDown(process.stdout);
+      this.menu.abrir(opcoes);
     });
 
     this.rl.on("close", () => {
       this.shutdown();
       process.exit(0);
     });
+  }
+
+  private async rodar(cmd: string): Promise<void> {
+    const shouldContinue = await this.handleCommand(cmd);
+    if (!shouldContinue) {
+      this.shutdown();
+      process.exit(0);
+    }
+    this.rl.prompt();
+  }
+
+  private acoes(): Acao[] {
+    return this.connected ? this.commandHandler?.acoes() ?? [] : [];
+  }
+
+  // The menu closed: run the action picked as if typed, or leave its start on the prompt to finish
+  private depoisDoMenu(acao?: Acao): void {
+    if (acao && acao.digitar === undefined) {
+      console.log(`> ${acao.comando}`);
+      void this.rodar(acao.comando);
+      return;
+    }
+    this.rl.prompt();
+    if (acao?.digitar) this.rl.write(acao.digitar);
   }
 
   private async handleCommand(cmd: string): Promise<boolean> {
@@ -341,6 +364,7 @@ class TerminalDungeonClient {
     console.log("  connect (conectar) <ip> <porta>  - Conecta direto ao anfitrião (sem descoberta)");
     console.log("  quit (sair)                      - Sair");
     console.log("\nDurante o jogo (Tab completa o comando; vale em inglês ou português):");
+    console.log("  Enter na linha vazia - Abre o menu de ações (número ou setas e Enter)");
     console.log("  help           - Mostra a ajuda");
     console.log("  open           - Abre uma porta");
     console.log("  fight          - Resolve o combate");
@@ -356,7 +380,8 @@ class TerminalDungeonClient {
 
   // Server output arrives while the prompt is on screen
   private printAsync(print: () => void): void {
-    printAbovePrompt(this.rl, process.stdout, print);
+    if (this.menu.aberto()) this.menu.imprimirPorCima(print, () => this.acoes());
+    else printAbovePrompt(this.rl, process.stdout, print);
   }
 
   private handleServerMessage(msg: ServerMessage): void {

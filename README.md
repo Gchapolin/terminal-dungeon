@@ -16,6 +16,7 @@ This is a modified version of [Terminal Dungeon](https://github.com/hitoshyamamo
 - **Illustrated cards:** 100 pixel-art illustrations, with the full-size card at the Door, smaller cards in the hand and in fights, and the d20 drawn on screen.
 - **The Mestre:** a narrator that tells what happens at the table.
 - **Portuguese and English:** the game was translated to Portuguese, and commands work in both languages, with Tab completion.
+- **Action menu:** press Enter on an empty line to see what you can do right now, on your turn or while you wait, and pick it with its number or the arrows.
 - **Online play:** `npm run online` puts the match behind a link, and each friend plays in the browser, phones included.
 
 <p align="center">

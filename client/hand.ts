@@ -4,7 +4,7 @@
 
 import { DEFAULT_HAND_LIMIT, JANELA_MS } from "../shared/types.js";
 import { CLASSES, ROTULO_ESPACO, classesCompativeis, podeEquipar } from "../shared/classes.js";
-import type { Card, FightState, InstantCard, MonsterCard, StateMessage } from "../shared/types.js";
+import type { Card, FightState, InstantCard, StateMessage } from "../shared/types.js";
 import { poderDoMonstro } from "../shared/utils.js";
 
 export type HandEntry = [number, Card];
@@ -69,8 +69,26 @@ const TYPE_NAMES: Record<Card["type"], string> = {
   class: "Classe",
 };
 
-const FLEE = "flee (d20 contra o d20 do Monstro: escapa se tirar mais; se perder, você perde Níveis)";
-const LOOT = "loot (pega 1 carta de Porta)";
+// One thing the player can do now, as the menu lists it and the Mestre's hint names it.
+// comando is what runs; with escolhas the menu shows a second list instead (who to curse,
+// which card); with digitar the menu leaves that text on the prompt for the player to finish.
+export interface Acao {
+  comando: string;
+  detalhe?: string;
+  escolhas?: Acao[];
+  digitar?: string;
+}
+
+export const textoDaAcao = (a: Acao) => (a.detalhe ? `${a.comando} (${a.detalhe})` : a.comando);
+
+const FLEE: Acao = {
+  comando: "flee",
+  detalhe: "d20 contra o d20 do Monstro: escapa se tirar mais; se perder, você perde Níveis",
+};
+const LOOT: Acao = { comando: "loot", detalhe: "pega 1 carta de Porta" };
+const END: Acao = { comando: "end", detalhe: "encerra o turno" };
+const AJUDAR: Acao = { comando: "ajudar [oferta]", detalhe: "entrar na luta", digitar: "ajudar " };
+const PASSO: Acao = { comando: "passo", detalhe: "deixar a luta seguir" };
 
 const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
@@ -243,24 +261,179 @@ export function describeCard(card: Card, n: number, t?: Table): string[] {
   return lines;
 }
 
+// ---------------------------------------------------------------------------
+// What I can do now. Each list mirrors the server's checks, like instantBlock.
+// ---------------------------------------------------------------------------
+
+const cartas = <T extends Card["type"]>(t: Table, type: T) =>
+  t.hand.filter((e): e is [number, Extract<Card, { type: T }>] => e[1].type === type);
+
+// One option per card in my hand: `comando n`, with the card's name
+const daMao = (t: Table, comando: string): Acao[] =>
+  t.hand.map(([n, card]) => ({ comando: `${comando} ${n}`, detalhe: card.name }));
+
+function equipaveis(t: Table): Acao[] {
+  const classe = me(t)?.classe;
+  return cartas(t, "item")
+    .filter(([, card]) => !classe || podeEquipar(card, classe))
+    .map(([n, card]) => ({
+      comando: `equip ${n}`,
+      detalhe: card.name.includes(`+${card.bonus}`) ? card.name : `${card.name}, +${card.bonus}`,
+    }));
+}
+
+const subirDeNivel = (t: Table): Acao[] =>
+  cartas(t, "levelup").length ? [{ comando: "levelup", detalhe: "sobe de Nível, 1 por turno" }] : [];
+
+// Events and classes: my turn, outside a fight
+const doMeuTurno = (t: Table): Acao[] =>
+  myTurnOutsideFight(t)
+    ? [
+        ...cartas(t, "event").map(([n, card]) => ({ comando: `play ${n}`, detalhe: `evento: ${card.name}` })),
+        ...cartas(t, "class").map(([n, card]) => ({ comando: `play ${n}`, detalhe: `classe ${card.name}` })),
+      ]
+    : [];
+
+const instantes = (t: Table): Acao[] =>
+  cartas(t, "inst")
+    .filter(([, card]) => !instantBlock(card, t))
+    .map(([n, card]) => ({ comando: `${instantCommand(card)} ${n}`, detalhe: instantLabel(card) }));
+
+// Monsters from my hand that my Power beats now
+function provocaveis(t: Table): Acao[] {
+  const power = myPower(t);
+  return cartas(t, "monster")
+    .filter(([, card]) => card.level <= power)
+    .map(([n, card]) => ({ comando: `provoke ${n}`, detalhe: `${card.name}, Nível ${card.level}: você vence` }));
+}
+
+// Someone else's fight: a bonus card for the Monster, or a monster from my hand (1 extra per fight)
+function atrapalhar(t: Table, f: FightState): Acao[] {
+  const bonus = cartas(t, "inst")
+    .filter(([, card]) => !!card.bonus)
+    .map(([n, card]) => ({ comando: `atrapalhar ${n}`, detalhe: `+${card.bonus} para o Monstro` }));
+  const monstros = f.monstroExtra
+    ? []
+    : cartas(t, "monster").map(([n, card]) => ({
+        comando: `atrapalhar ${n}`,
+        detalhe: `${card.name}, Nível ${card.level}, entra na luta`,
+      }));
+  return [...bonus, ...monstros];
+}
+
+// My fight: someone offered help and I have not answered yet
+function pedidoDeAjuda(t: Table, f: FightState): Acao[] {
+  if (!f.helper || f.helperPower !== undefined) return [];
+  const quem = t.state.players.find((p) => p.id === f.helper)?.name ?? "outro jogador";
+  const pede = f.helperOffer && f.helperOffer !== "ajuda" ? `, pede: ${f.helperOffer}` : "";
+  return [
+    { comando: "accept", detalhe: `${quem} entra na luta${pede}` },
+    { comando: "decline", detalhe: `recusa a ajuda de ${quem}` },
+  ];
+}
+
+function maldicoes(t: Table): Acao[] {
+  const outros = t.state.players.filter((p) => p.id !== t.myId);
+  if (!outros.length) return [];
+  return cartas(t, "curse").map(([n, card]) => ({
+    comando: `play ${n} @jogador`,
+    detalhe: `maldição: ${card.name}`,
+    escolhas: outros.map((p) => ({ comando: `play ${n} @${p.name}`, detalhe: `Nível ${p.level}` })),
+  }));
+}
+
+// Mirrors the server's escolherHabilidade: my class ability, when it can be used now
+function habilidade(t: Table): Acao[] {
+  const eu = me(t);
+  const f = t.state.fight;
+  if (!eu?.classe) return [];
+  const proprio = !!f && f.attacker === t.myId;
+  const minhaVez = t.state.active === t.myId;
+  const umaCarta = (efeito: string): Acao[] =>
+    t.hand.length ? [{ comando: "hab <n>", detalhe: `${efeito}; descarta 1 carta`, escolhas: daMao(t, "hab") }] : [];
+  const digitar = (efeito: string, uso: string): Acao[] => [{ comando: uso, detalhe: efeito, digitar: "hab " }];
+  switch (eu.classe) {
+    case "Guerreiro":
+      return proprio ? digitar("Fúria: +1 por carta descartada, de 1 a 3", "hab <n...>") : [];
+    case "Ladrão":
+      if (f) return proprio ? [] : umaCarta(`Golpe pelas costas: -2 para quem luta`);
+      return minhaVez ? digitar("Furto: d6 de 4 a 6 pega um item de +3 ou menos", "hab <n> @jogador") : [];
+    case "Bardo":
+      return f ? umaCarta("Inspirar: +2 para quem luta") : [];
+    case "Patrulheiro":
+      return minhaVez && t.state.phase === "OPEN_DOOR"
+        ? [
+            { comando: "hab", detalhe: "Rastrear: espia a carta do topo da Porta" },
+            { comando: "hab fundo", detalhe: "manda a carta rastreada para o fundo" },
+          ]
+        : [];
+    case "Mago":
+      return proprio && t.hand.length >= 3 ? [{ comando: "hab", detalhe: "Banir: descarta a mão inteira e bane o Monstro" }] : [];
+    case "Bruxo":
+      return proprio && eu.level >= 2 ? [{ comando: "hab", detalhe: "Pacto: +4 neste combate, custa 1 Nível" }] : [];
+    case "Clérigo":
+      return proprio && f.monster.tags?.includes("morto-vivo")
+        ? digitar("Expulsar mortos-vivos: +3 por carta descartada, de 1 a 3", "hab <n...>")
+        : [];
+    default:
+      return [];
+  }
+}
+
+// Always there, for everyone: looking and talking
+function sempre(t: Table): Acao[] {
+  return [
+    { comando: "hand", detalhe: "ver a sua mão" },
+    ...(t.hand.length
+      ? [{ comando: "descricao <n>", detalhe: "explica uma carta da mão", escolhas: daMao(t, "descricao") }]
+      : []),
+    { comando: "status", detalhe: "Nível, Poder, classe e itens" },
+    { comando: "chat <mensagem>", detalhe: "fala com a mesa", digitar: "chat " },
+  ];
+}
+
+// Everything I can do now, the phase's own moves first: what the action menu lists
+export function acoes(t: Table): Acao[] {
+  const { phase, fight: f } = t.state;
+  if (phase === "LOBBY" || me(t)?.isDead) return sempre(t);
+
+  const lista: Acao[] = [];
+  if (t.state.active === t.myId) {
+    if (phase === "OPEN_DOOR") lista.push({ comando: "open", detalhe: "abre a Porta" });
+    if (phase === "FIGHT" && f) {
+      const { mine, monster } = fightPowers(f);
+      lista.push(...pedidoDeAjuda(t, f), { comando: "fight", detalhe: `Poder ${mine} contra o Monstro ${monster}` });
+      lista.push(...instantes(t), FLEE);
+    }
+    if (phase === "OPTIONAL_TROUBLE") lista.push(...provocaveis(t), LOOT, END);
+    if (phase === "LOOT") lista.push(LOOT, END);
+    if (phase === "END_TURN") lista.push(END);
+    // The hand limit counts at the end of the turn: from Procurar Encrenca on, as handLimitNote says
+    if (t.hand.length > DEFAULT_HAND_LIMIT && phase !== "OPEN_DOOR" && phase !== "FIGHT") {
+      lista.push({
+        comando: "discard <n>",
+        detalhe: `${t.hand.length} cartas, o limite é ${DEFAULT_HAND_LIMIT}`,
+        escolhas: daMao(t, "discard"),
+      });
+    }
+  } else if (phase === "FIGHT" && f) {
+    lista.push(...atrapalhar(t, f), ...instantes(t));
+    if (!f.helper) lista.push(AJUDAR);
+    if (!f.passaram.includes(t.myId)) lista.push(PASSO);
+  }
+  lista.push(...doMeuTurno(t), ...habilidade(t), ...equipaveis(t), ...subirDeNivel(t), ...maldicoes(t), ...sempre(t));
+  return lista;
+}
+
 // Someone else is fighting: I can hinder with a bonus card or a monster, help, use an ability, or pass
 function bystanderHint(t: Table, f: FightState): string | undefined {
   if (me(t)?.isDead) return undefined;
   const { mine, monster } = fightPowers(f);
   const who = t.state.players.find((p) => p.id === f.attacker)?.name ?? "outro jogador";
-  const hinder = t.hand
-    .filter((e): e is [number, InstantCard] => e[1].type === "inst" && !!e[1].bonus)
-    .map(([n, card]) => `atrapalhar ${n} (+${card.bonus} para o Monstro)`);
-  if (!f.monstroExtra) {
-    hinder.push(
-      ...t.hand
-        .filter((e): e is [number, MonsterCard] => e[1].type === "monster")
-        .map(([n, card]) => `atrapalhar ${n} (${card.name}, Nível ${card.level}, entra na luta)`)
-    );
-  }
+  const options = [...atrapalhar(t, f), ...instantes(t), AJUDAR, ...habilidade(t), PASSO].map(textoDaAcao);
   return (
     `Combate de ${who}: Poder ${mine} contra o Monstro ${monster}. ` +
-    `Você pode ${orList([...hinder, "ajudar [oferta] (entrar na luta)", "hab (habilidade de classe)", "passo (deixar a luta seguir)"])}. ` +
+    `Você pode ${orList(options)}. ` +
     `Quando todos passarem, ${who} pode lutar; a janela fecha em até ${JANELA_MS / 1000} s.`
   );
 }
@@ -269,21 +442,15 @@ function bystanderHint(t: Table, f: FightState): string | undefined {
 export function nextStepHint(t: Table): string | undefined {
   const f0 = t.state.fight;
   if (t.state.active !== t.myId) return t.state.phase === "FIGHT" && f0 ? bystanderHint(t, f0) : undefined;
-  const cards = <T extends Card["type"]>(type: T) =>
-    t.hand.filter((e): e is [number, Extract<Card, { type: T }>] => e[1].type === type);
 
   switch (t.state.phase) {
     case "OPEN_DOOR": {
-      const extras = [
-        ...cards("item").map(([n, card]) => `equip ${n} (+${card.bonus})`),
-        ...(cards("levelup").length ? ["levelup"] : []),
-        ...cards("event").map(([n]) => `play ${n} (evento)`),
-      ];
+      const extras = [...equipaveis(t), ...subirDeNivel(t), ...doMeuTurno(t)].map(textoDaAcao);
       return `Abrir a Porta: digite open.${extras.length ? ` Também pode: ${extras.join(", ")}.` : ""}`;
     }
     case "FIGHT": {
       const f = t.state.fight;
-      if (!f) return `Combate: fight ou ${FLEE}.`;
+      if (!f) return `Combate: fight ou ${textoDaAcao(FLEE)}.`;
       const { mine, monster } = fightPowers(f);
       const waiting = t.state.players.some((p) => p.id !== t.myId && !p.isDead && !f.passaram.includes(p.id));
       const wait = waiting
@@ -291,23 +458,15 @@ export function nextStepHint(t: Table): string | undefined {
         : "";
       if (mine > monster) return `Combate: seu Poder ${mine} vence o Monstro (${monster}). Digite fight.${wait}`;
       if (mine === monster) return `Combate: empate (${mine} a ${monster}): o d20 decide. Digite fight.${wait}`;
-      const options = cards("inst")
-        .filter(([, card]) => !instantBlock(card, t))
-        .map(([n, card]) => `${instantCommand(card)} ${n} (${instantLabel(card)})`);
       return (
         `Combate: seu Poder ${mine} perde para o Monstro (${monster}). ` +
-        `Opções: ${orList([...options, FLEE])}. Quando seu Poder vencer, fight.${wait}`
+        `Opções: ${orList([...instantes(t), FLEE].map(textoDaAcao))}. Quando seu Poder vencer, fight.${wait}`
       );
     }
-    case "OPTIONAL_TROUBLE": {
-      const power = myPower(t);
-      const provoke = cards("monster")
-        .filter(([, card]) => card.level <= power)
-        .map(([n, card]) => `provoke ${n} (${card.name}, Nível ${card.level}: você vence)`);
-      return `Procurar Encrenca: ${orList([...provoke, LOOT, "end"])}.${handLimitNote(t)}`;
-    }
+    case "OPTIONAL_TROUBLE":
+      return `Procurar Encrenca: ${orList([...provocaveis(t), LOOT, END].map(textoDaAcao))}.${handLimitNote(t)}`;
     case "LOOT":
-      return `Saquear a Sala: ${LOOT} ou end.${handLimitNote(t)}`;
+      return `Saquear a Sala: ${textoDaAcao(LOOT)} ou ${textoDaAcao(END)}.${handLimitNote(t)}`;
     case "END_TURN":
       return `Encerrar o Turno: digite end.${handLimitNote(t)}`;
     default:

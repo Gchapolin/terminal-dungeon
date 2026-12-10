@@ -186,6 +186,10 @@ describe("welcomeHint", () => {
     expect(welcomeHint("OPEN_DOOR")).toContain("O jogo começou");
     expect(welcomeHint("OPEN_DOOR")).not.toContain("em breve");
   });
+
+  it("tells about the action menu", () => {
+    expect(welcomeHint("OPEN_DOOR")).toContain("menu");
+  });
 });
 
 describe("renderHand", () => {

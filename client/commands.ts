@@ -4,7 +4,7 @@
 
 import type { GameClient } from "./net.js";
 import { fichaDesenhada, mestreLine, phaseName, type Renderer } from "./render.js";
-import { NumberedHand, describeCard, nextStepHint, type Table } from "./hand.js";
+import { NumberedHand, acoes, describeCard, nextStepHint, type Acao, type Table } from "./hand.js";
 import { DEFAULT_HAND_LIMIT, DEFAULT_MAX_LEVEL } from "../shared/types.js";
 import type { StateMessage, Card } from "../shared/types.js";
 import { colorize, findClosestCommand } from "../shared/utils.js";
@@ -185,6 +185,12 @@ export class CommandHandler {
   private table(): Table | undefined {
     if (!this.currentState || !this.myId) return undefined;
     return { state: this.currentState, myId: this.myId, hand: this.hand.entries() };
+  }
+
+  // What the action menu lists now; nothing before the first state arrives
+  acoes(): Acao[] {
+    const table = this.table();
+    return table ? acoes(table) : [];
   }
 
   execute(input: string): boolean {
@@ -379,6 +385,7 @@ export class CommandHandler {
       console.log(colorize("\n=== Comandos ===", "bright"));
       const lista = (cmds: string[]) => cmds.map(comApelidos).join(", ");
       console.log("Os comandos valem em inglês ou em português.");
+      console.log("Enter numa linha vazia abre o menu de ações: número ou setas e Enter escolhem.");
       console.log(`Gerais: ${lista(["help", "chat", "whisper", "rules", "status", "quit", "feedback"])}`);
       console.log(`  ${comApelidos("start")}: começa a partida (só quem entrou primeiro na sala)`);
       console.log(`Turno: ${lista(["open", "provoke", "loot", "end"])}`);

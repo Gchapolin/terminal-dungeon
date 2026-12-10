@@ -180,7 +180,7 @@ export function phaseName(phase: GamePhase): string {
 export function welcomeHint(phase: GamePhase): string {
   return phase === "LOBBY"
     ? "O jogo vai começar em breve! Digite 'help' para ver os comandos."
-    : "O jogo começou! Digite 'view all' para ver a mesa e a sua mão, ou 'help' para ver os comandos.";
+    : "O jogo começou! Aperte Enter numa linha vazia para escolher uma ação no menu, ou digite 'help' para ver os comandos.";
 }
 
 // Word wrap; a word wider than the line is split
