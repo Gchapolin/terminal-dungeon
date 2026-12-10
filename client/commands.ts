@@ -3,7 +3,7 @@
 // ============================================================================
 
 import type { GameClient } from "./net.js";
-import { fichaDesenhada, mestreLine, phaseName, type Renderer } from "./render.js";
+import { fichaDesenhada, larguraDaSaida, mestreLine, phaseName, type Renderer } from "./render.js";
 import { NumberedHand, acoes, describeCard, nextStepHint, type Acao, type Table } from "./hand.js";
 import { DEFAULT_HAND_LIMIT, DEFAULT_MAX_LEVEL } from "../shared/types.js";
 import type { StateMessage, Card } from "../shared/types.js";
@@ -182,7 +182,7 @@ export class CommandHandler {
     this.hintKey = key;
   }
 
-  private table(): Table | undefined {
+  table(): Table | undefined {
     if (!this.currentState || !this.myId) return undefined;
     return { state: this.currentState, myId: this.myId, hand: this.hand.entries() };
   }
@@ -609,7 +609,7 @@ export class CommandHandler {
       suaVez: this.currentState.active === this.myId,
       maldicoes: me.maldicoes,
     };
-    for (const line of fichaDesenhada(me.equipped, resumo, process.stdout.columns || 80)) console.log(line);
+    for (const line of fichaDesenhada(me.equipped, resumo, larguraDaSaida())) console.log(line);
     console.log();
   }
 

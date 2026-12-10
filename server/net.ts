@@ -252,6 +252,15 @@ export class GameServer {
       ultimaPorta: state.ultimaPorta,
       turnOrder: state.turnOrder,
       currentTurnIndex: state.currentTurnIndex,
+      rodada: state.rodada,
+      montes: {
+        porta: state.doorsDeck.length,
+        tesouro: state.treasuresDeck.length,
+        descartePorta: state.doorsDiscard.length,
+        descarteTesouro: state.treasuresDiscard.length,
+        topoPorta: state.doorsDiscard.at(-1),
+        topoTesouro: state.treasuresDiscard.at(-1),
+      },
     };
 
     // Include player's hand if forPlayerId is specified

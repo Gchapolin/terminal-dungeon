@@ -220,9 +220,16 @@ export function layoutCards(boxes: string[][], columns: number): string[] {
   return lines;
 }
 
+// Columns the output has: the terminal's, or the chat column's while the split screen is up
+let colunasDaSaida = () => process.stdout.columns || 80;
+export const larguraDaSaida = () => colunasDaSaida();
+export function usarLarguraDaSaida(colunas?: () => number): void {
+  colunasDaSaida = colunas ?? (() => process.stdout.columns || 80);
+}
+
 function printCards(cards: Card[], numbers?: number[]): void {
   const boxes = cards.map((c, i) => cartaPequena(c, numbers?.[i]));
-  for (const line of layoutCards(boxes, process.stdout.columns || 80)) console.log(line);
+  for (const line of layoutCards(boxes, larguraDaSaida())) console.log(line);
 }
 
 // The 7 slots in sheet order with the item in each: head, body, feet, 2 hands, 2 accessories.
@@ -338,7 +345,7 @@ export function mestreLine(text: string): string {
 }
 
 // A d20 roll also draws both dice: the monster's, then the player's
-export function eventLine(event: string, colunas = process.stdout.columns || 80): string {
+export function eventLine(event: string, colunas = larguraDaSaida()): string {
   if (event.startsWith("Mestre: ")) return mestreLine(event.slice("Mestre: ".length));
   const linha = colorize(`[EVENTO] ${event}`, "cyan");
   const rolagem = lerD20(event);
@@ -382,6 +389,7 @@ export function printAbovePrompt(
 }
 
 export class Renderer {
+  semArte = false; // the split screen is up: the hand and the fight's cards are on the table, not in the chat
   private followMode: "none" | "table" | "feed" = "none";
   private eventFeed: string[] = [];
   private lastState?: StateMessage;
@@ -418,7 +426,9 @@ export class Renderer {
 
     if (state.fight) {
       console.log(colorize("\n--- Combate ---", "red"));
-      printCards(state.fight.monstroExtra ? [state.fight.monster, state.fight.monstroExtra] : [state.fight.monster]);
+      const monstros = state.fight.monstroExtra ? [state.fight.monster, state.fight.monstroExtra] : [state.fight.monster];
+      if (this.semArte) console.log(`Monstro: ${monstros.map((m) => `${m.name} (Nível ${m.level})`).join(" e ")}`);
+      else printCards(monstros);
       console.log(`Poder do atacante: ${state.fight.playerPower}`);
       console.log(`Poder do Monstro: ${poderDoMonstro(state.fight)}`);
       if (state.fight.helper) {
@@ -450,6 +460,7 @@ export class Renderer {
   // Each card is drawn with its hand number
   // The card just turned up at the Door, as everyone at the table sees it
   renderPorta(card: Card): void {
+    if (this.semArte) return console.log(colorize(`Carta da Porta: ${card.name}`, "bright"));
     console.log(colorize("\nCarta da Porta:", "bright"));
     this.renderCartaGrande(card);
   }
@@ -463,6 +474,8 @@ export class Renderer {
 
     if (hand.length === 0) {
       console.log(colorize("(vazia)", "dim"));
+    } else if (this.semArte) {
+      console.log(hand.map(([n, card]) => `[${n}] ${card.name}`).join("  "));
     } else {
       printCards(hand.map(([, card]) => card), hand.map(([n]) => n));
     }

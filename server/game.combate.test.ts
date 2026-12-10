@@ -158,6 +158,35 @@ describe("janela de combate", () => {
   });
 });
 
+describe("cartas da luta e rodada", () => {
+  it("a luta guarda as cartas jogadas nela, em ordem, com o nome de quem jogou", () => {
+    const g = setup();
+    open(g, monster(4));
+    const pocao = inst({ bonus: 2 });
+    const extra = monster(2);
+    const contra = inst({ bonus: 1 });
+    act(g, "p1", "PLAY", { cardId: give(g, "p1", pocao) });
+    act(g, "p2", "ATRAPALHAR", { cardId: give(g, "p2", extra) });
+    act(g, "p2", "ATRAPALHAR", { cardId: give(g, "p2", contra) });
+    expect(g.state.fight!.jogadas).toEqual([
+      { card: pocao, quem: "p1" },
+      { card: extra, quem: "p2" },
+      { card: contra, quem: "p2" },
+    ]);
+  });
+
+  it("a rodada sobe quando a vez volta ao primeiro jogador", () => {
+    const g = setup();
+    expect(g.state.rodada).toBe(1);
+    g.state.phase = "END_TURN";
+    act(g, "p1", "END");
+    expect(g.state.rodada).toBe(1);
+    g.state.phase = "END_TURN";
+    act(g, "p2", "END");
+    expect([g.state.activePlayer, g.state.rodada]).toEqual(["p1", 2]);
+  });
+});
+
 describe("atrapalhar", () => {
   it("soma o bonus ao monstro, sem contar como modificador, e reinicia a janela", () => {
     const g = setup();

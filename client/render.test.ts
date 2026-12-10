@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { CARD_WIDTH, CARTA_GRANDE, Renderer, type Resumo, cartaGrande, cartaPequena, eventLine, fichaDesenhada, layoutCards, printAbovePrompt, renderFicha, welcomeHint } from "./render.js";
+import { CARD_WIDTH, CARTA_GRANDE, Renderer, type Resumo, cartaGrande, cartaPequena, eventLine, fichaDesenhada, larguraDaSaida, layoutCards, printAbovePrompt, renderFicha, usarLarguraDaSaida, welcomeHint } from "./render.js";
 import { CommandHandler } from "./commands.js";
 import type { GameClient } from "./net.js";
 import { loadDecksFromDir } from "../shared/deck-loader.js";
@@ -202,6 +202,26 @@ describe("renderHand", () => {
 
   it("uses the given title", () => {
     expect(printed(() => new Renderer().renderHand([], "Sua vez! Sua mão:"))).toContain("Sua vez! Sua mão:");
+  });
+
+  it("with the split screen up, lists the hand in one line and shows the Door card by name, without art", () => {
+    const r = new Renderer();
+    r.semArte = true;
+    const mao = printed(() => r.renderHand([[4, goblin], [7, curse]], "Sua vez! Sua mão:"));
+    expect(mao).toContain(`[4] ${goblin.name}  [7] ${curse.name}`);
+    expect(mao).not.toContain("▀");
+    const porta = printed(() => r.renderPorta(goblin));
+    expect(porta).toContain(`Carta da Porta: ${goblin.name}`);
+    expect(porta).not.toContain("▀");
+  });
+});
+
+describe("larguraDaSaida", () => {
+  it("is the terminal's until the split screen gives the chat's", () => {
+    usarLarguraDaSaida(() => 40);
+    expect(larguraDaSaida()).toBe(40);
+    usarLarguraDaSaida();
+    expect(larguraDaSaida()).toBe(process.stdout.columns || 80);
   });
 });
 

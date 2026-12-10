@@ -4,10 +4,11 @@
 
 import * as readline from "readline";
 import { GameClient } from "./net.js";
-import { Renderer, eventLine, printAbovePrompt, welcomeHint } from "./render.js";
+import { Renderer, eventLine, printAbovePrompt, usarLarguraDaSaida, welcomeHint } from "./render.js";
 import { CommandHandler, antesDeEntrar, canonico, completar, conexaoDoAmbiente, pedirSenhaDeNovo } from "./commands.js";
 import { ClientDiscovery } from "./discovery.js";
 import { MenuDeAcoes } from "./menu.js";
+import { Tela, cabeNaTela } from "./tela.js";
 import type { Acao } from "./hand.js";
 import type {
   WelcomeMessage,
@@ -22,6 +23,7 @@ import { GAME_VERSION } from "../shared/types.js";
 class TerminalDungeonClient {
   private rl: readline.Interface;
   private menu: MenuDeAcoes;
+  private tela: Tela;
   private client?: GameClient;
   private renderer: Renderer;
   private commandHandler?: CommandHandler;
@@ -38,7 +40,18 @@ class TerminalDungeonClient {
       prompt: "> ",
       completer: completar,
     });
-    this.menu = new MenuDeAcoes(process.stdin, process.stdout, (acao) => this.depoisDoMenu(acao));
+    this.tela = new Tela(process.stdout, () => this.commandHandler?.table(), () => this.rl.prompt(true));
+    this.menu = new MenuDeAcoes(
+      process.stdin,
+      process.stdout,
+      (acao) => this.depoisDoMenu(acao),
+      () => (this.tela.montada() ? this.tela.painel() : undefined)
+    );
+    process.stdout.on("resize", () => {
+      const antes = this.tela.montada();
+      this.ajustarTela();
+      if (antes && this.tela.montada()) this.tela.montar(); // same screen, new size: set it up again
+    });
 
     this.renderer = new Renderer();
     this.discovery = new ClientDiscovery();
@@ -88,6 +101,10 @@ class TerminalDungeonClient {
 
     this.rl.on("line", async (line) => {
       const trimmed = line.trim();
+      if (this.tela.montada()) {
+        this.tela.agendar(); // the Enter scrolled the bar under the columns away
+        if (trimmed) console.log(colorize(`> ${trimmed}`, "dim")); // what was typed, in the chat
+      }
       if (trimmed) return this.rodar(trimmed);
       // Enter on an empty line, once in a room, opens the action menu where that prompt was
       const opcoes = this.rl.terminal ? this.acoes() : [];
@@ -433,9 +450,22 @@ class TerminalDungeonClient {
   }
 
   private handleState(msg: StateMessage): void {
+    this.ajustarTela(msg.phase); // first, so what the new state prints lands in the chat
     // Also updates my hand and prints the automatic hand and hints
     this.commandHandler?.setState(msg);
     this.renderer.updateState(msg);
+    this.tela.agendar();
+  }
+
+  // The split screen goes up once the game starts on a big enough terminal, and down if it shrinks
+  private ajustarTela(fase = this.commandHandler?.table()?.state.phase): void {
+    const out = process.stdout;
+    const quer = !!fase && fase !== "LOBBY" && !!out.isTTY && cabeNaTela(out.columns || 0, out.rows || 0);
+    if (quer === this.tela.montada()) return;
+    this.renderer.semArte = quer;
+    usarLarguraDaSaida(quer ? () => this.tela.larguraDoChat() : undefined);
+    if (quer) this.tela.montar();
+    else this.tela.desmontar();
   }
 
   private handleEvent(msg: EventMessage): void {
@@ -510,6 +540,7 @@ class TerminalDungeonClient {
   }
 
   private shutdown(): void {
+    this.tela.desmontar();
     console.log(colorize("\nAté logo!", "cyan"));
     if (this.client) {
       this.client.disconnect();

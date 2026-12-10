@@ -133,6 +133,7 @@ export class Game {
       treasuresDiscard: [],
       maxLevel: this.manifest.maxLevel,
       foughtThisTurn: false,
+      rodada: 1,
     };
   }
 
@@ -576,11 +577,13 @@ export class Game {
     if (card.type === "monster") {
       if (fight.monstroExtra) return this.fail("Esta luta já tem um monstro extra (máximo 1 por luta).");
       fight.monstroExtra = card;
+      (fight.jogadas ??= []).push({ card, quem: player.name });
       events.push(`@you colocou ${card.name} (Nível ${card.level}) na luta de @${atacante.name}.`);
       events.push(narrar("monstro_extra", { jogador: player.name, alvo: atacante.name, carta: card }));
     } else if (card.type === "inst" && card.bonus) {
       this.state.treasuresDiscard.push(card);
       fight.monsterBonus += card.bonus;
+      (fight.jogadas ??= []).push({ card, quem: player.name });
       events.push(`@you atrapalhou @${atacante.name} com ${card.name}: +${card.bonus} para ${fight.monster.name}.`);
       events.push(narrar("atrapalhou", { jogador: player.name, alvo: atacante.name, poder: card.bonus }));
     } else {
@@ -665,6 +668,7 @@ export class Game {
     player.hand = player.hand.filter((c) => c.id !== card.id);
     this.state.treasuresDiscard.push(card);
     events.push(`@you jogou ${card.name}: ${card.effect}`);
+    (fight.jogadas ??= []).push({ card, quem: player.name });
 
     if (card.bonus) {
       fight.playerPower += card.bonus; // always the fighting side
@@ -983,6 +987,7 @@ export class Game {
     // Next player
     this.state.currentTurnIndex =
       (this.state.currentTurnIndex + 1) % this.state.turnOrder.length;
+    if (this.state.currentTurnIndex === 0) this.state.rodada = (this.state.rodada ?? 1) + 1;
     this.state.activePlayer = this.state.turnOrder[this.state.currentTurnIndex];
     this.state.phase = "OPEN_DOOR";
     this.state.foughtThisTurn = false;

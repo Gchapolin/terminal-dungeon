@@ -133,4 +133,19 @@ describe("MenuDeAcoes", () => {
     m.abrir([]);
     expect(m.aberto()).toBe(false);
   });
+
+  it("draws on the panel it is given (the split screen's chat) instead of the terminal", () => {
+    let escrito = "";
+    const out = { write: (s: string) => ((escrito += s), true), columns: 80, rows: 24 };
+    const mostradas: string[][] = [];
+    let escondido = 0;
+    const painel = { largura: () => 30, altura: () => 6, mostrar: (l: string[]) => mostradas.push(l), esconder: () => escondido++ };
+    const input = new EventEmitter();
+    const m = new MenuDeAcoes(input, out as unknown as ConstructorParameters<typeof MenuDeAcoes>[1], () => {}, () => painel);
+    m.abrir(opcoes);
+    input.emit("keypress", "\x1b", { name: "escape" });
+    expect(escrito).toBe("");
+    expect(semCor(mostradas[0].join("\n"))).toContain("> 1. open");
+    expect(escondido).toBe(1);
+  });
 });

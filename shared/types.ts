@@ -178,6 +178,7 @@ export interface FightState {
   monsterPower: number;
   monsterBonus: number;
   monstroExtra?: MonsterCard; // put in by another player with atrapalhar (max 1 per fight)
+  jogadas?: { card: Card; quem: string }[]; // cards played into this fight, in order, with the player's name
   ultimaMudanca: number;
   passaram: string[];
   provocado: boolean;
@@ -197,6 +198,7 @@ export interface GameState {
   treasuresDiscard: Card[];
   fight?: FightState;
   ultimaPorta?: { vez: number; carta: Card }; // the last Door card opened; vez counts the openings
+  rodada?: number; // goes up each time the turn comes back to the first player
   maxLevel: number;
   foughtThisTurn: boolean;
 }
@@ -337,7 +339,19 @@ export interface StateMessage {
   ultimaPorta?: { vez: number; carta: Card };
   turnOrder: string[];
   currentTurnIndex: number;
+  rodada?: number;
+  montes?: Montes;
   yourHand?: Card[]; // Only sent to the specific player
+}
+
+// The four piles on the table: how many cards each has, and the card on top of each discard pile
+export interface Montes {
+  porta: number;
+  tesouro: number;
+  descartePorta: number;
+  descarteTesouro: number;
+  topoPorta?: Card;
+  topoTesouro?: Card;
 }
 
 export interface EventMessage {

@@ -70,20 +70,53 @@ export function linhasDoMenu(menu: Menu, largura: number, altura: number): strin
 type Ouvinte = (s: string | undefined, key: Tecla) => void;
 type Saida = NodeJS.WritableStream & { columns?: number; rows?: number };
 
+// Where the menu is drawn: its size, and how to show and erase its lines
+export interface Painel {
+  largura(): number;
+  altura(): number;
+  mostrar(linhas: string[]): void;
+  esconder(): void;
+}
+
+// The plain terminal: right below the prompt's line, erased by moving the cursor back up
+export function painelDoTerminal(out: Saida): Painel {
+  let desenhadas = 0;
+  return {
+    largura: () => out.columns ?? 80,
+    altura: () => out.rows ?? 24,
+    mostrar(linhas) {
+      out.write(`${linhas.join("\n")}\n`);
+      desenhadas = linhas.length;
+    },
+    esconder() {
+      readline.moveCursor(out, 0, -desenhadas);
+      readline.cursorTo(out, 0);
+      readline.clearScreenDown(out);
+      desenhadas = 0;
+    },
+  };
+}
+
 // The menu on the terminal, below the prompt's line. readline reads the keys itself, so while
 // the menu is open it stops hearing them: its keypress listeners are set aside and put back.
 export class MenuDeAcoes {
   private menu?: Menu;
-  private linhas = 0; // rows drawn, to erase them
   private leitores: Ouvinte[] = [];
   private abertoEm = 0;
+  private terminal: Painel;
+  private painel: Painel; // the one picked when the menu opened
 
-  // aoFechar: the menu is gone and readline hears the keys again; with the action picked, if any
+  // aoFechar: the menu is gone and readline hears the keys again; with the action picked, if any.
+  // outroPainel: where to draw instead of the terminal, when it gives one (the split screen's chat)
   constructor(
     private input: EventEmitter,
-    private out: Saida,
-    private aoFechar: (acao?: Acao) => void
-  ) {}
+    out: Saida,
+    private aoFechar: (acao?: Acao) => void,
+    private outroPainel: () => Painel | undefined = () => undefined
+  ) {
+    this.terminal = painelDoTerminal(out);
+    this.painel = this.terminal;
+  }
 
   aberto(): boolean {
     return !!this.menu;
@@ -92,6 +125,7 @@ export class MenuDeAcoes {
   abrir(opcoes: Acao[]): void {
     if (this.menu || !opcoes.length) return;
     this.menu = { opcoes, marcada: 0 };
+    this.painel = this.outroPainel() ?? this.terminal;
     this.abertoEm = Date.now();
     this.leitores = this.input.listeners("keypress") as Ouvinte[];
     this.input.removeAllListeners("keypress");
@@ -140,15 +174,10 @@ export class MenuDeAcoes {
   }
 
   private desenhar(): void {
-    const linhas = linhasDoMenu(this.menu!, this.out.columns ?? 80, this.out.rows ?? 24);
-    this.out.write(`${linhas.join("\n")}\n`);
-    this.linhas = linhas.length;
+    this.painel.mostrar(linhasDoMenu(this.menu!, this.painel.largura(), this.painel.altura()));
   }
 
   private apagar(): void {
-    readline.moveCursor(this.out, 0, -this.linhas);
-    readline.cursorTo(this.out, 0);
-    readline.clearScreenDown(this.out);
-    this.linhas = 0;
+    this.painel.esconder();
   }
 }

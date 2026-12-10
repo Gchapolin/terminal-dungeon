@@ -132,6 +132,30 @@ describe("buildStateMessage", () => {
     expect(servidor.buildStateMessage(g.state, "p2").ultimaPorta).toEqual(porta);
   });
 
+  it("traz a rodada e os montes: quantas cartas tem cada um e a carta de cima dos descartes", () => {
+    const ids = ["p1", "p2"];
+    const g = new Game(
+      ids,
+      new Map(ids.map((id) => [id, id])),
+      loaded("doors", Array.from({ length: 30 }, () => card("monster"))),
+      loaded("treasures", Array.from({ length: 30 }, () => card("item")))
+    );
+    const topo = card("monster");
+    g.state.doorsDiscard = [card("monster"), topo];
+    g.state.rodada = 4;
+    const servidor = new GameServer(0) as unknown as { buildStateMessage(s: GameState, id: string): StateMessage };
+    const msg = servidor.buildStateMessage(g.state, "p1");
+    expect(msg.rodada).toBe(4);
+    expect(msg.montes).toEqual({
+      porta: g.state.doorsDeck.length,
+      tesouro: g.state.treasuresDeck.length,
+      descartePorta: 2,
+      descarteTesouro: 0,
+      topoPorta: topo,
+      topoTesouro: undefined,
+    });
+  });
+
   it("traz as maldicoes que esperam o proximo combate de cada jogador", () => {
     const ids = ["p1", "p2"];
     const g = new Game(
